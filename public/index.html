@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>La Barbería de Diego | Reserva de Cita Online</title>
+    <meta name="theme-color" content="#0a0a0c">
+    <meta name="description"
+        content="Reserva tu cita online en La Barbería de Diego. Atención directa por Diego, cortes de autor, degradados y ritual de barba a navaja.">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <link rel="stylesheet" href="styles.css?v=5.0">
+
+    <!-- Registro del Service Worker para PWA y actualización automática en pestañas abiertas -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js?v=5.0')
+                    .then(reg => {
+                        console.log('PWA Service Worker registrado con éxito.', reg.scope);
+                        document.addEventListener('visibilitychange', () => {
+                            if (document.visibilityState === 'visible') {
+                                reg.update().catch(() => {});
+                            }
+                        });
+                    })
+                    .catch(err => console.error('Error registrando PWA:', err));
+            });
+        }
+    </script>
+</head>
+
+<body>
+
+    <div class="restaurant-container">
+
+        <!-- Header Branding with Prominent Centered Logo -->
+        <div style="text-align: center; margin-bottom: 14px;">
+            <img src="logo.jpg" alt="La Barbería de Diego Logo" class="brand-logo">
+            <p class="brand-subtitle" style="margin-bottom: 0;">RESERVA DE CITA ONLINE</p>
+        </div>
+
+        <!-- Banner de Descarga / Instalación de la App (Visible en móviles) -->
+        <div id="pwa-install-banner" style="display: flex; align-items: center; justify-content: space-between; background: linear-gradient(135deg, rgba(201, 168, 87, 0.14), rgba(201, 168, 87, 0.04)); border: 1px solid rgba(201, 168, 87, 0.35); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 36px; height: 36px; border-radius: 9px; background: rgba(201, 168, 87, 0.18); display: flex; align-items: center; justify-content: center; color: #c9a857; font-size: 17px; flex-shrink: 0;">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                </div>
+                <div style="text-align: left;">
+                    <strong style="display: block; font-size: 12px; color: #ffffff; letter-spacing: 0.02em;">Descargar App de Diego</strong>
+                    <span style="font-size: 10px; color: #838392;">Pide cita en 1 toque desde tu móvil</span>
+                </div>
+            </div>
+            <button type="button" onclick="triggerPWAInstall()" style="background: linear-gradient(135deg, #c9a857, #dfbc64); color: #000; border: none; font-weight: 700; font-size: 11px; padding: 8px 14px; border-radius: 20px; cursor: pointer; white-space: nowrap; text-transform: uppercase; letter-spacing: 0.04em;">
+                Instalar
+            </button>
+        </div>
+
+        <!-- Minimal Single Card -->
+        <div class="restaurant-card">
+
+            <!-- Lookup / Cancel Link for Returning Clients -->
+            <div style="text-align: center; margin-bottom: 16px;">
+                <button type="button" onclick="toggleLookupSection()"
+                    style="background: none; border: none; color: #c9a857; font-size: 11px; font-weight: 600; cursor: pointer; text-decoration: underline;">
+                    <i class="fa-solid fa-magnifying-glass" style="margin-right: 4px;"></i> ¿Ya tienes una cita?
+                    Consultar o Cancelar Reserva
+                </button>
+
+                <div id="lookup-section"
+                    style="display: none; background: #15151e; border: 1px solid #22222c; border-radius: 10px; padding: 14px; margin-top: 10px; text-align: left;">
+                    <label for="lookup-input"
+                        style="font-size: 11px; color: #838392; display: block; margin-bottom: 6px; font-weight: 600;">Código de cita y teléfono con el que reservaste:</label>
+                    <div style="display: flex; flex-direction: column; gap: 6px;">
+                        <input type="text" id="lookup-input" placeholder="Código (ej: 482193 o DIEGO-482193)" class="min-input"
+                            style="padding: 10px;" autocomplete="off">
+                        <div style="display: flex; gap: 6px;">
+                            <input type="tel" id="lookup-phone" placeholder="Teléfono" class="min-input"
+                                style="flex: 1; padding: 10px;" autocomplete="tel" onkeyup="if(event.key==='Enter') searchClientBooking()">
+                            <button type="button" onclick="searchClientBooking()" class="btn-gold"
+                                style="width: auto; padding: 10px 14px; font-size: 11px;">Buscar</button>
+                        </div>
+                    </div>
+                    <div id="lookup-results"></div>
+                </div>
+            </div>
+
+            <!-- Step Indicators -->
+            <div
+                style="display: flex; justify-content: space-between; border-bottom: 1px solid #22222c; padding-bottom: 16px; margin-bottom: 24px; font-size: 11px; text-transform: uppercase; font-weight: 600; color: #838392;">
+                <span id="ind-step-1" style="color: #c9a857;">1. Servicio</span>
+                <span id="ind-step-2">2. Fecha y Hora</span>
+                <span id="ind-step-3">3. Confirmar</span>
+            </div>
+
+            <!-- STEP 1: SELECT SERVICE -->
+            <div id="min-step-1" class="min-step active">
+                <p
+                    style="font-size: 12px; color: #838392; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">
+                    Selecciona tu tratamiento:</p>
+
+                <!-- Official Services List -->
+                <div id="services-list-container">
+                <div class="service-pill" onclick="selectMinService('srv-1', 'Corte con degradado', '10€', 30, this)">
+                    <div>
+                        <strong style="display: block; font-size: 14px; color: #ffffff; margin-bottom: 2px;">Corte con
+                            degradado</strong>
+                        <span style="font-size: 11px; color: #838392;">30 min • Fade profesional por Diego</span>
+                    </div>
+                    <span class="price-tag">10€</span>
+                </div>
+
+                <div class="service-pill" onclick="selectMinService('srv-2', 'Corte + barba', '12€', 30, this)">
+                    <div>
+                        <strong style="display: block; font-size: 14px; color: #ffffff; margin-bottom: 2px;">Corte +
+                            barba</strong>
+                        <span style="font-size: 11px; color: #838392;">30 min • Combo completo de corte y
+                            perfilado</span>
+                    </div>
+                    <span class="price-tag">12€</span>
+                </div>
+
+                <div class="service-pill" onclick="selectMinService('srv-3', 'Corte a jubilados', '8€', 20, this)">
+                    <div>
+                        <strong style="display: block; font-size: 14px; color: #ffffff; margin-bottom: 2px;">Corte a
+                            jubilados</strong>
+                        <span style="font-size: 11px; color: #838392;">20 min • Tarifa especial para mayores</span>
+                    </div>
+                    <span class="price-tag">8€</span>
+                </div>
+
+                <div class="service-pill" onclick="selectMinService('srv-4', 'Arreglo de Barba', '5€', 15, this)">
+                    <div>
+                        <strong style="display: block; font-size: 14px; color: #ffffff; margin-bottom: 2px;">Arreglo de
+                            Barba</strong>
+                        <span style="font-size: 11px; color: #838392;">15 min • Recorte y perfilado rápido</span>
+                    </div>
+                    <span class="price-tag">5€</span>
+                </div>
+
+                <div class="service-pill"
+                    onclick="selectMinService('srv-5', 'Arreglo de patillas y cuello', '7€', 15, this)">
+                    <div>
+                        <strong style="display: block; font-size: 14px; color: #ffffff; margin-bottom: 2px;">Arreglo de
+                            patillas y cuello</strong>
+                        <span style="font-size: 11px; color: #838392;">15 min • Limpieza y repaso a navaja</span>
+                    </div>
+                    <span class="price-tag">7€</span>
+                </div>
+
+                <div class="service-pill"
+                    onclick="selectMinService('srv-6', 'Arreglo de barba, patillas y cuello', '8€', 20, this)">
+                    <div>
+                        <strong style="display: block; font-size: 14px; color: #ffffff; margin-bottom: 2px;">Arreglo de
+                            barba, patillas y cuello</strong>
+                        <span style="font-size: 11px; color: #838392;">20 min • Ritual completo de perfilado</span>
+                    </div>
+                    <span class="price-tag">8€</span>
+                </div>
+
+                <div class="service-pill"
+                    onclick="selectMinService('srv-7', 'Tintes (Decoloración y color)', '35€ - 40€', 45, this)">
+                    <div>
+                        <strong style="display: block; font-size: 14px; color: #ffffff; margin-bottom: 2px;">Tintes
+                            (Decoloración y color)</strong>
+                        <span style="font-size: 11px; color: #838392;">45 min • Tono y matiz personalizado</span>
+                    </div>
+                    <span class="price-tag">35€ - 40€</span>
+                </div>
+
+                <div class="service-pill"
+                    onclick="selectMinService('srv-8', 'Mechas (Decoloración y color)', '25€ - 35€', 45, this)">
+                    <div>
+                        <strong style="display: block; font-size: 14px; color: #ffffff; margin-bottom: 2px;">Mechas
+                            (Decoloración y color)</strong>
+                        <span style="font-size: 11px; color: #838392;">45 min • Mechas y reflejos de autor</span>
+                    </div>
+                    <span class="price-tag">25€ - 35€</span>
+                </div>
+
+                <div class="service-pill" onclick="selectMinService('srv-9', 'Permanentes', '40€', 60, this)">
+                    <div>
+                        <strong
+                            style="display: block; font-size: 14px; color: #ffffff; margin-bottom: 2px;">Permanentes</strong>
+                        <span style="font-size: 11px; color: #838392;">60 min • Rizos y moldeado profesional</span>
+                    </div>
+                    <span class="price-tag">40€</span>
+                </div>
+
+                <div class="service-pill"
+                    onclick="selectMinService('srv-10', 'Bono de cortes semanales', '40€', 30, this)">
+                    <div>
+                        <strong style="display: block; font-size: 14px; color: #ffffff; margin-bottom: 2px;">Bono de
+                            cortes semanales</strong>
+                        <span style="font-size: 11px; color: #838392;">Suscripción mensual de pelado continuo</span>
+                    </div>
+                    <span class="price-tag">40€</span>
+                </div>
+                </div>
+
+                <button id="btn-next-1" class="btn-gold" disabled onclick="goToMinStep(2)">
+                    Continuar a Fecha y Hora <i class="fa-solid fa-arrow-right" style="margin-left: 6px;"></i>
+                </button>
+            </div>
+
+            <!-- STEP 2: SELECT DATE & TIME -->
+            <div id="min-step-2" class="min-step">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <span
+                        style="font-size: 12px; color: #838392; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Elige
+                        Día y Hora:</span>
+                    <button onclick="goToMinStep(1)"
+                        style="background: none; border: none; color: #838392; font-size: 11px; cursor: pointer; text-decoration: underline;">
+                        <i class="fa-solid fa-arrow-left"></i> Cambiar Servicio
+                    </button>
+                </div>
+
+                <div style="margin-bottom: 20px;">
+                    <label
+                        style="display: block; font-size: 11px; color: #c9a857; font-weight: 600; text-transform: uppercase; margin-bottom: 6px;">1.
+                        Día de la cita</label>
+                    <div style="position: relative; width: 100%;">
+                        <input type="date" id="min-date-input" class="min-input" onchange="onMinDateChange(this.value)"
+                            style="width: 100%; padding-right: 44px; cursor: pointer;">
+                        <i class="fa-solid fa-calendar-days"
+                            style="position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: #ffffff; font-size: 18px; pointer-events: none;"></i>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 20px;">
+                    <label
+                        style="display: block; font-size: 11px; color: #c9a857; font-weight: 600; text-transform: uppercase; margin-bottom: 6px;">2.
+                        Horarios libres con Diego</label>
+                    <div id="min-slots-container" class="time-grid">
+                        <div
+                            style="grid-column: 1 / -1; text-align: center; color: #838392; font-size: 12px; padding: 20px 0;">
+                            Selecciona una fecha en el calendario.
+                        </div>
+                    </div>
+                </div>
+
+                <button id="btn-next-2" class="btn-gold" disabled onclick="goToMinStep(3)">
+                    Continuar a Mis Datos <i class="fa-solid fa-arrow-right" style="margin-left: 6px;"></i>
+                </button>
+            </div>
+
+            <!-- STEP 3: CONTACT FORM & CONFIRMATION -->
+            <div id="min-step-3" class="min-step">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <span
+                        style="font-size: 12px; color: #838392; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Tus
+                        Datos de Cita:</span>
+                    <button onclick="goToMinStep(2)"
+                        style="background: none; border: none; color: #838392; font-size: 11px; cursor: pointer; text-decoration: underline;">
+                        <i class="fa-solid fa-arrow-left"></i> Cambiar Hora
+                    </button>
+                </div>
+
+                <!-- Summary Box -->
+                <div
+                    style="background-color: #1a1a22; border: 1px solid #22222c; border-radius: 10px; padding: 14px; margin-bottom: 20px; font-size: 12px; line-height: 1.6;">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: #838392;">Servicio:</span>
+                        <strong id="summary-service" style="color: #ffffff;">-</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: #838392;">Fecha y Hora:</span>
+                        <strong id="summary-datetime" style="color: #c9a857;">-</strong>
+                    </div>
+                    <div
+                        style="display: flex; justify-content: space-between; border-top: 1px solid #22222c; padding-top: 8px; margin-top: 8px;">
+                        <span style="color: #838392;">Precio:</span>
+                        <strong id="summary-price" style="color: #ffffff; font-size: 14px;">-</strong>
+                    </div>
+                </div>
+
+                <form id="min-client-form" onsubmit="submitMinBooking(event)"
+                    style="display: flex; flex-direction: column; gap: 12px;">
+                    <input type="text" id="min-name" required placeholder="Nombre completo *" class="min-input">
+                    <input type="tel" id="min-phone" required placeholder="Teléfono móvil *" class="min-input">
+                    <input type="email" id="min-email" required placeholder="Correo electrónico *" class="min-input">
+                    <textarea id="min-notes" rows="2" placeholder="Notas especiales o estilo deseado (opcional)..."
+                        class="min-input"></textarea>
+
+                    <div
+                        style="background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 6px; padding: 10px; font-size: 10px; color: #838392; text-align: center; margin-top: 4px;">
+                        ⚠️ <strong style="color: #ef4444;">Política de Cancelación:</strong> Las citas deben cancelarse
+                        con un mínimo de <strong style="color: #fff;">2 horas de antelación</strong>. De lo contrario,
+                        el sistema no te permitirá cancelarla.
+                    </div>
+
+                    <button type="submit" class="btn-gold" style="margin-top: 4px;">
+                        Confirmar y Enviar Reserva <i class="fa-solid fa-check" style="margin-left: 6px;"></i>
+                    </button>
+                </form>
+            </div>
+
+            <!-- SUCCESS CONFIRMATION STEP -->
+            <div id="min-step-4" class="min-step" style="text-align: center; padding: 10px 0;">
+                <div
+                    style="width: 56px; height: 56px; border-radius: 50%; background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.3); color: #22c55e; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto; font-size: 24px;">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+
+                <h2 style="font-family: var(--font-heading); font-size: 22px; color: #ffffff; margin-bottom: 6px;">
+                    ¡Cita Confirmada con Éxito!</h2>
+                <p style="font-size: 12px; color: #838392; margin-bottom: 20px;">Tu cita ha quedado reservada directamente en la agenda. Te hemos enviado un comprobante a tu correo electrónico.</p>
+
+                <div
+                    style="background: #1a1a22; border: 1px solid #22222c; border-radius: 10px; padding: 16px; text-align: left; margin-bottom: 15px; font-size: 12px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                        <span style="color: #838392;">Código:</span>
+                        <strong id="final-id" style="color: #c9a857; font-family: monospace;">#DIEGO-0000</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                        <span style="color: #838392;">Cliente:</span>
+                        <span id="final-name" style="color: #fff; font-weight: 600;">-</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                        <span style="color: #838392;">Fecha & Hora:</span>
+                        <span id="final-datetime" style="color: #fff; font-weight: 600;">-</span>
+                    </div>
+                </div>
+
+                <div
+                    style="background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 10px; padding: 12px; font-size: 11px; color: #22c55e; line-height: 1.5; margin-bottom: 15px; text-align: center;">
+                    ✅ <strong>Estado: Cita Agendada y Confirmada.</strong><br>
+                    ¡Te esperamos en La Barbería de Diego!
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <button onclick="cancelBookingByClient()"
+                        style="background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); padding: 12px; border-radius: 10px; font-size: 11px; font-weight: bold; text-transform: uppercase; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                        <i class="fa-solid fa-trash-can"></i> Cancelar esta Cita
+                    </button>
+
+                    <button onclick="location.reload()"
+                        style="background: transparent; color: #838392; border: 1px solid #22222c; padding: 12px; border-radius: 10px; font-size: 11px; text-transform: uppercase; cursor: pointer;">
+                        Hacer otra reserva
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <p style="text-align: center; font-size: 11px; color: #838392; margin-top: 24px;">
+            La Barbería de Diego • <a href="admin.html" style="color: #838392; text-decoration: none; opacity: 0.5; font-size: 10px; margin-left: 6px;" title="Acceso Dueño"><i class="fa-solid fa-lock" style="font-size: 9px;"></i> Admin</a>
+        </p>
+
+    </div>
+
+    <!-- MODAL GUÍA DE INSTALACIÓN IPHONE / IPAD -->
+    <div id="ios-install-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+        <div style="background: #15151e; border: 1px solid #c9a857; border-radius: 16px; max-width: 360px; width: 100%; padding: 22px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
+            <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(201,168,87,0.15); color: #c9a857; font-size: 24px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px auto;">
+                <i class="fa-brands fa-apple"></i>
+            </div>
+            <h3 style="font-family: var(--font-heading); font-size: 18px; color: #fff; margin: 0 0 6px 0;">Instalar en iPhone / iPad</h3>
+            <p style="font-size: 11px; color: #838392; margin-bottom: 16px;">Sigue estos 2 pasos rápidos en Safari:</p>
+            
+            <div style="text-align: left; background: #1a1a24; border: 1px solid #22222c; border-radius: 10px; padding: 14px; margin-bottom: 18px; font-size: 12px; line-height: 1.6; color: #fff;">
+                <div style="display: flex; gap: 10px; margin-bottom: 12px; align-items: center;">
+                    <span style="background: #c9a857; color: #000; font-weight: bold; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0;">1</span>
+                    <span>Pulsa el botón <b>Compartir</b> <i class="fa-solid fa-arrow-up-from-bracket" style="color: #007aff; margin-left: 2px;"></i> en la barra inferior de Safari.</span>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <span style="background: #c9a857; color: #000; font-weight: bold; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0;">2</span>
+                    <span>Baja un poco y pulsa en <b>Añadir a la pantalla de inicio</b> <i class="fa-regular fa-square-plus" style="margin-left: 2px;"></i>.</span>
+                </div>
+            </div>
+
+            <button type="button" onclick="closeIosInstallModal()" class="btn-gold" style="padding: 12px; margin: 0; width: 100%;">
+                ¡Entendido!
+            </button>
+        </div>
+    </div>
+
+    <script src="app.js?v=5.0"></script>
+</body>
+
+</html>

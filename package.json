@@ -1,0 +1,16 @@
+{
+  "name": "barberia-diego-app",
+  "private": true,
+  "type": "module",
+  "description": "Web de citas de La Barbería de Diego (Netlify + Google Sheets + Google Calendar + Gmail)",
+  "scripts": {
+    "dev": "node scripts/local-server.mjs",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "nodemailer": "^6.9.16"
+  }
+}

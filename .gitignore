@@ -1,0 +1,8 @@
+node_modules/
+.env
+.env.*
+!.env.example
+data-local/
+.netlify/
+*.json.key
+service-account*.json

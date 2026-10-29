@@ -1,0 +1,271 @@
+/* ==========================================================================
+   LA BARBERÍA DE DIEGO - ESTILO RESTAURANTE MINIMALISTA OFICIAL
+   Diseño de Alta Calidad, Limpio y Enfocado en Reservas Rápidas por Móvil
+   ========================================================================== */
+
+:root {
+    --bg-dark: #0a0a0c;
+    --bg-card: #121216;
+    --bg-input: #1a1a22;
+    --color-gold: #c9a857;
+    --color-gold-hover: #dfbc68;
+    --color-gold-soft: rgba(201, 168, 87, 0.12);
+    --color-border: #22222c;
+    --color-muted: #838392;
+    --font-heading: 'Playfair Display', Georgia, serif;
+    --font-sans: 'Inter', -apple-system, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    background-color: var(--bg-dark);
+    color: #f1f1f5;
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Restaurant Style Minimal Card Container */
+.restaurant-container {
+    max-width: 600px;
+    width: 100%;
+    margin: 20px auto;
+    padding: 0 16px;
+}
+
+.restaurant-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    padding: 28px 24px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+
+.brand-logo {
+    max-height: 145px;
+    width: auto;
+    max-width: 85%;
+    margin: 0 auto 8px auto;
+    display: block;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.5));
+    transition: max-height 0.2s ease;
+}
+
+@media (min-width: 640px) {
+    .brand-logo {
+        max-height: 185px;
+        margin-bottom: 12px;
+    }
+}
+
+@media (max-width: 640px) {
+    .restaurant-container {
+        margin: 8px auto 24px auto;
+        padding: 0 10px;
+    }
+    .restaurant-card {
+        padding: 18px 14px;
+        border-radius: 14px;
+    }
+}
+
+/* Typography */
+.brand-title {
+    font-family: var(--font-heading);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: #ffffff;
+    text-align: center;
+    margin: 0 0 4px 0;
+}
+
+.brand-subtitle {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--color-gold);
+    text-align: center;
+    margin-bottom: 24px;
+    font-weight: 600;
+}
+
+/* Single-card Step Machine */
+.min-step {
+    display: none;
+}
+
+.min-step.active {
+    display: block;
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Service Item Pill Selection */
+.service-pill {
+    background-color: var(--bg-input);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.service-pill:hover {
+    border-color: var(--color-gold);
+}
+
+.service-pill.selected {
+    border-color: var(--color-gold);
+    background-color: var(--color-gold-soft);
+}
+
+.service-pill .price-tag {
+    font-family: var(--font-heading);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--color-gold);
+    white-space: nowrap;
+    margin-left: 12px;
+}
+
+/* Inputs & Date Picker */
+.min-input {
+    width: 100%;
+    background-color: var(--bg-input);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    color: #ffffff;
+    padding: 14px 16px;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s ease;
+}
+
+@media (max-width: 640px) {
+    .min-input {
+        font-size: 16px; /* Evita que Safari en iPhone haga zoom automático al tocar el input */
+        padding: 12px 14px;
+    }
+}
+
+.min-input:focus {
+    border-color: var(--color-gold);
+}
+
+/* Custom Native Date Picker Calendar Icon - Pure White Overlay */
+input[type="date"] {
+    color-scheme: dark !important;
+    color: #ffffff !important;
+    position: relative;
+    min-height: 48px;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    opacity: 0 !important;
+    cursor: pointer !important;
+}
+
+/* Time Slots Pills Grid */
+.time-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+}
+
+@media (max-width: 480px) {
+    .time-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+    }
+}
+
+.time-slot-btn {
+    background-color: var(--bg-input);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 10px 4px;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+    line-height: 1.3;
+    min-height: 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.time-slot-btn:hover {
+    border-color: var(--color-gold);
+}
+
+.time-slot-btn.selected {
+    background-color: var(--color-gold);
+    color: #0a0a0c;
+    border-color: var(--color-gold);
+    font-weight: 700;
+}
+
+.time-slot-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    text-decoration: line-through;
+}
+
+/* Main Minimal Button */
+.btn-gold {
+    width: 100%;
+    background-color: var(--color-gold);
+    color: #0a0a0c;
+    font-weight: 700;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 16px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.1s ease;
+    margin-top: 20px;
+}
+
+.btn-gold:hover {
+    background-color: var(--color-gold-hover);
+}
+
+.btn-gold:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.btn-gold:active {
+    transform: scale(0.98);
+}

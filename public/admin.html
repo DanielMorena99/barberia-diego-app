@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Panel de Administrador | La Barbería de Diego</title>
+    <meta name="theme-color" content="#0a0a0c">
+    <meta name="robots" content="noindex, nofollow">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+
+    <style>
+        :root {
+            --bg-dark: #0a0a0c;
+            --bg-card: #15151e;
+            --bg-input: #1a1a24;
+            --border-color: #22222c;
+            --gold: #c9a857;
+            --gold-hover: #dfbc64;
+            --text-white: #ffffff;
+            --text-muted: #838392;
+            --danger: #ef4444;
+            --success: #22c55e;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-white);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 14px 10px 110px 10px; /* Espacio inferior amplio para la barra flotante */
+        }
+
+        .admin-container {
+            max-width: 680px;
+            margin: 0 auto;
+        }
+
+        .admin-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 16px 14px;
+            margin-bottom: 14px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+        }
+
+        @media (min-width: 640px) {
+            .admin-card {
+                padding: 22px 20px;
+                margin-bottom: 20px;
+            }
+        }
+
+        .admin-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 18px;
+            color: var(--text-white);
+            margin: 0 0 4px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .admin-subtitle {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin: 0 0 14px 0;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .preset-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        @media (max-width: 440px) {
+            .preset-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .preset-card {
+            background: var(--bg-input);
+            border: 1.5px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px 14px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .preset-card:hover {
+            border-color: var(--gold);
+        }
+
+        .preset-card.active {
+            border-color: var(--gold);
+            background: rgba(201, 168, 87, 0.1);
+        }
+
+        .preset-icon {
+            font-size: 22px;
+            color: var(--gold);
+            margin-bottom: 4px;
+        }
+
+        .preset-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-white);
+            margin-bottom: 3px;
+        }
+
+        .preset-desc {
+            font-size: 10px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 480px) {
+            .form-row {
+                grid-template-columns: 1fr;
+                gap: 6px;
+            }
+        }
+
+        .form-group {
+            margin-bottom: 8px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 11px;
+            color: var(--gold);
+            font-weight: 600;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        .admin-input {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-white);
+            padding: 12px 14px;
+            font-size: 15px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s;
+            min-height: 46px;
+        }
+
+        @media (max-width: 640px) {
+            .admin-input {
+                font-size: 16px; /* Evita que Safari en iPhone haga zoom automático */
+            }
+        }
+
+        .admin-input:focus {
+            border-color: var(--gold);
+        }
+
+        .day-switch-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: var(--bg-input);
+            border-radius: 8px;
+            margin-bottom: 6px;
+            border: 1px solid var(--border-color);
+            min-height: 48px;
+        }
+
+        .day-switch-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-white);
+        }
+
+        /* Toggle switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 46px;
+            height: 26px;
+            flex-shrink: 0;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #2c2c38;
+            transition: .3s;
+            border-radius: 26px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--gold);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+
+        .service-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 8px;
+            gap: 10px;
+            min-height: 52px;
+        }
+
+        @media (max-width: 440px) {
+            .service-row {
+                flex-wrap: wrap;
+                padding: 10px 12px;
+            }
+            .service-info {
+                width: 100%;
+                margin-bottom: 2px;
+            }
+            .service-price-input {
+                flex: 1;
+            }
+        }
+
+        .service-info {
+            flex: 1;
+        }
+
+        .service-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-white);
+            display: block;
+        }
+
+        .service-duration {
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+
+        .service-price-input {
+            width: 80px;
+            text-align: right;
+            padding: 8px 10px;
+            font-size: 14px;
+            font-weight: bold;
+            color: var(--gold);
+        }
+
+        .save-bar {
+            position: sticky;
+            bottom: 12px;
+            background: rgba(18, 18, 24, 0.95);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(201, 168, 87, 0.4);
+            border-radius: 12px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+            z-index: 100;
+        }
+
+        @media (max-width: 480px) {
+            .save-bar {
+                flex-direction: column;
+                gap: 8px;
+                text-align: center;
+                padding: 12px 14px;
+            }
+            .save-bar button {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+
+        .btn-gold {
+            background: linear-gradient(135deg, #c9a857, #dfbc64);
+            color: #000;
+            font-weight: 700;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 18px;
+            font-size: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            transition: transform 0.15s ease;
+        }
+
+        .btn-gold:active {
+            transform: scale(0.98);
+        }
+
+        .badge-status {
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .badge-success {
+            background: rgba(34, 197, 94, 0.15);
+            color: var(--success);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .badge-pending {
+            background: rgba(201, 168, 87, 0.15);
+            color: var(--gold);
+            border: 1px solid rgba(201, 168, 87, 0.3);
+        }
+
+        /* Login Card */
+        #login-modal {
+            max-width: 380px;
+            margin: 60px auto 0 auto;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- 1. PANTALLA DE LOGIN DE SEGURIDAD -->
+    <div id="login-modal" class="admin-card">
+        <img src="logo.jpg" alt="Logo" style="max-height: 120px; width: auto; margin: 0 auto 16px auto; display: block; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5));">
+        <h1 class="admin-title" style="justify-content: center; font-size: 20px;">Acceso Administrador</h1>
+        <p class="admin-subtitle">La Barbería de Diego</p>
+
+        <form onsubmit="handleAdminLogin(event)" style="display: flex; flex-direction: column; gap: 12px; text-align: left; margin-top: 16px;">
+            <div>
+                <label class="form-label">Correo electrónico</label>
+                <input type="email" id="login-email" required class="admin-input" placeholder="ejemplo@gmail.com" autocomplete="username">
+            </div>
+
+            <div>
+                <label class="form-label">Contraseña</label>
+                <input type="password" id="login-password" required class="admin-input" placeholder="••••••••" autocomplete="current-password">
+            </div>
+
+            <div id="login-error" style="display: none; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--danger); font-size: 11px; padding: 10px; border-radius: 6px; text-align: center;">
+                <i class="fa-solid fa-circle-exclamation"></i> Correo o contraseña incorrectos.
+            </div>
+
+            <button type="submit" class="btn-gold" style="width: 100%; justify-content: center; margin-top: 6px;">
+                <i class="fa-solid fa-lock-open"></i> Iniciar Sesión
+            </button>
+
+            <a href="index.html" style="text-align: center; color: var(--text-muted); font-size: 11px; text-decoration: underline; margin-top: 10px;">
+                Volver a la Web de Reservas
+            </a>
+        </form>
+    </div>
+
+    <!-- 2. DASHBOARD DE ADMINISTRACIÓN (OCULTO HASTA LOGIN) -->
+    <div id="admin-dashboard" class="admin-container" style="display: none;">
+
+        <!-- Header -->
+        <!-- Header -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <img src="logo.jpg" alt="Logo" style="height: 38px; width: auto; border-radius: 6px;">
+                <div>
+                    <h1 style="font-size: 16px; margin: 0; font-family: 'Playfair Display', serif; color: #fff;">Panel de Diego</h1>
+                    <span style="font-size: 10px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Control de Horarios y Tarifas</span>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 8px;">
+                <a href="index.html" class="btn-gold" style="padding: 8px 12px; font-size: 11px; background: transparent; color: var(--gold); border: 1px solid var(--border-color);" target="_blank">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Ver Web
+                </a>
+                <button type="button" onclick="adminLogout()" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--danger); padding: 8px 12px; border-radius: 8px; font-size: 11px; font-weight: bold; cursor: pointer;">
+                    <i class="fa-solid fa-right-from-bracket"></i> Salir
+                </button>
+            </div>
+        </div>
+
+        <!-- SECCIÓN A: PLANTILLAS RÁPIDAS DE TEMPORADA (MODO 1-TOQUE) -->
+        <div class="admin-card">
+            <h2 class="admin-title"><i class="fa-solid fa-wand-magic-sparkles" style="color: var(--gold); font-size: 16px;"></i> Modo Rápido de Temporada</h2>
+            <p class="admin-subtitle">Pulsa un botón para cargar los horarios típicos de invierno o verano en 1 clic</p>
+
+            <div class="preset-grid">
+                <div id="preset-winter" class="preset-card active" onclick="applyPreset('winter')">
+                    <div class="preset-icon"><i class="fa-solid fa-snowflake"></i></div>
+                    <div class="preset-title">Horario de Invierno</div>
+                    <div class="preset-desc">Mañana: 10:00 - 13:30 (Últ. cita)<br>Tarde: 16:00 - 20:30 (Últ. cita)<br>Sábados: 10:00 - 13:30<br>Domingos cerrado</div>
+                </div>
+
+                <div id="preset-summer" class="preset-card" onclick="applyPreset('summer')">
+                    <div class="preset-icon"><i class="fa-solid fa-sun"></i></div>
+                    <div class="preset-title">Horario de Verano</div>
+                    <div class="preset-desc">Mañana: 09:30 - 13:30 (Últ. cita)<br>Tarde: 17:00 - 21:00 (Últ. cita)<br>Sábados: 09:30 - 13:30<br>Domingos cerrado</div>
+                </div>
+            </div>
+
+            <div style="font-size: 11px; color: var(--text-muted); background: var(--bg-input); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color);">
+                💡 <b>Nota:</b> Puedes pulsar una plantilla y luego ajustar cualquier hora o día específico en los campos de abajo.
+            </div>
+        </div>
+
+        <!-- SECCIÓN B: HORARIOS DETALLADOS -->
+        <div class="admin-card">
+            <h2 class="admin-title"><i class="fa-regular fa-clock" style="color: var(--gold); font-size: 16px;"></i> Ajuste Detallado de Horarios</h2>
+            <p class="admin-subtitle">Indica la hora de la primera cita y la hora a la que empieza la última cita de cada turno</p>
+
+            <h3 style="font-size: 12px; color: #fff; margin: 14px 0 8px 0; text-transform: uppercase; letter-spacing: 0.05em;">Lunes a Viernes</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Mañana (Primera Cita)</label>
+                    <input type="time" id="cfg-morning-start" value="10:00" class="admin-input" onchange="updateSlotsLivePreview()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Mañana (Última Cita)</label>
+                    <input type="time" id="cfg-morning-end" value="13:30" class="admin-input" onchange="updateSlotsLivePreview()">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Tarde (Primera Cita)</label>
+                    <input type="time" id="cfg-afternoon-start" value="16:00" class="admin-input" onchange="updateSlotsLivePreview()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tarde (Última Cita)</label>
+                    <input type="time" id="cfg-afternoon-end" value="20:30" class="admin-input" onchange="updateSlotsLivePreview()">
+                </div>
+            </div>
+
+            <h3 style="font-size: 12px; color: #fff; margin: 18px 0 8px 0; text-transform: uppercase; letter-spacing: 0.05em;">Sábados</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Sábado Mañana (Primera Cita)</label>
+                    <input type="time" id="cfg-sat-start" value="10:00" class="admin-input" onchange="updateSlotsLivePreview()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Sábado Mañana (Última Cita)</label>
+                    <input type="time" id="cfg-sat-end" value="13:30" class="admin-input" onchange="updateSlotsLivePreview()">
+                </div>
+            </div>
+
+            <!-- VISTA PREVIA EN VIVO DE LOS TURNOS GENERADOS -->
+            <div id="slots-live-preview" style="background: rgba(201, 168, 87, 0.06); border: 1px solid rgba(201, 168, 87, 0.25); border-radius: 8px; padding: 10px 12px; margin: 10px 0 14px 0; font-size: 11px; line-height: 1.6; color: var(--text-muted);">
+                <!-- Se actualiza automáticamente con JS -->
+            </div>
+
+            <div class="day-switch-row" style="margin-top: 4px;">
+                <span class="day-switch-name"><i class="fa-solid fa-moon" style="color: var(--gold); margin-right: 6px;"></i> Sábados por la tarde cerrado</span>
+                <label class="switch">
+                    <input type="checkbox" id="cfg-sat-afternoon-closed" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <h3 style="font-size: 12px; color: #fff; margin: 20px 0 8px 0; text-transform: uppercase; letter-spacing: 0.05em;">Días de Cierre Semanal</h3>
+            <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 10px;">Activa los días que la barbería permanece CERRADA por descanso:</p>
+
+            <div class="day-switch-row">
+                <span class="day-switch-name">Domingos</span>
+                <label class="switch">
+                    <input type="checkbox" id="cfg-closed-sun" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="day-switch-row">
+                <span class="day-switch-name">Lunes</span>
+                <label class="switch">
+                    <input type="checkbox" id="cfg-closed-mon">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="day-switch-row">
+                <span class="day-switch-name">Martes</span>
+                <label class="switch">
+                    <input type="checkbox" id="cfg-closed-tue">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="day-switch-row">
+                <span class="day-switch-name">Miércoles</span>
+                <label class="switch">
+                    <input type="checkbox" id="cfg-closed-wed">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="day-switch-row">
+                <span class="day-switch-name">Jueves</span>
+                <label class="switch">
+                    <input type="checkbox" id="cfg-closed-thu">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="day-switch-row">
+                <span class="day-switch-name">Viernes</span>
+                <label class="switch">
+                    <input type="checkbox" id="cfg-closed-fri">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="day-switch-row">
+                <span class="day-switch-name">Sábados (Todo el día)</span>
+                <label class="switch">
+                    <input type="checkbox" id="cfg-closed-sat">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <!-- INFORMACIÓN: FESTIVOS Y VACACIONES CON GOOGLE CALENDAR -->
+        <div class="admin-card" style="background: rgba(201, 168, 87, 0.05); border-color: rgba(201, 168, 87, 0.25);">
+            <div style="display: flex; gap: 12px; align-items: flex-start;">
+                <i class="fa-brands fa-google" style="color: var(--gold); font-size: 20px; margin-top: 2px;"></i>
+                <div>
+                    <h3 style="font-size: 13px; color: #fff; margin: 0 0 4px 0;">Festivos y Vacaciones automáticos</h3>
+                    <p style="font-size: 11px; color: var(--text-muted); margin: 0; line-height: 1.5;">
+                        Para cerrar un festivo puntual o tus vacaciones, no necesitas tocar este panel: simplemente <b>añade un evento de "Todo el día" en tu Google Calendar</b> desde el móvil. La web lo detectará en vivo y bloqueará las citas de ese día automáticamente.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN: SERVICIOS Y TARIFAS -->
+        <div class="admin-card">
+            <h2 class="admin-title"><i class="fa-solid fa-scissors" style="color: var(--gold); font-size: 16px;"></i> Precios y Servicios Oficiales</h2>
+            <p class="admin-subtitle">Modifica precios o desactiva servicios temporalmente</p>
+
+            <div id="services-admin-list">
+                <!-- Se rellena con JS -->
+            </div>
+        </div>
+
+        <!-- BARRA FLOTANTE DE GUARDADO -->
+        <div class="save-bar">
+            <div>
+                <span id="save-status-text" style="font-size: 12px; color: var(--text-muted);">
+                    <i class="fa-solid fa-circle-check" style="color: var(--success); margin-right: 4px;"></i> Listo para guardar
+                </span>
+            </div>
+
+            <button type="button" onclick="saveAllAdminConfig()" class="btn-gold" id="btn-save-all">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar Cambios en la Web
+            </button>
+        </div>
+
+    </div>
+
+    <!-- SCRIPT DE LÓGICA DE ADMINISTRADOR -->
+    <script>
+        // El correo y la contraseña ya no están en el código: los comprueba el servidor (variables de Netlify)
+        const API_URL = "/api";
+        const TOKEN_KEY = "diegobarber_admin_token";
+
+        let currentSeason = "winter";
+
+        async function api(action, data = {}) {
+            const res = await fetch(API_URL, {
+                method: "POST",
+                cache: "no-store",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action, ...data })
+            });
+            const body = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                const err = new Error(body.message || "Error del servidor");
+                err.status = res.status;
+                throw err;
+            }
+            return body;
+        }
+
+        function getToken() {
+            const t = localStorage.getItem(TOKEN_KEY) || "";
+            return Number(t.split(".")[0]) > Date.now() ? t : "";
+        }
+
+        let adminServices = [
+            { id: 'srv-1', name: 'Corte con degradado', price: '10€', duration: 30, desc: '30 min • Fade profesional por Diego', active: true },
+            { id: 'srv-2', name: 'Corte + barba', price: '12€', duration: 30, desc: '30 min • Combo completo de corte y perfilado', active: true },
+            { id: 'srv-3', name: 'Corte a jubilados', price: '8€', duration: 20, desc: '20 min • Tarifa especial para mayores', active: true },
+            { id: 'srv-4', name: 'Arreglo de Barba', price: '5€', duration: 15, desc: '15 min • Recorte y perfilado rápido', active: true },
+            { id: 'srv-5', name: 'Arreglo de patillas y cuello', price: '7€', duration: 15, desc: '15 min • Limpieza y repaso a navaja', active: true },
+            { id: 'srv-6', name: 'Arreglo de barba, patillas y cuello', price: '8€', duration: 20, desc: '20 min • Ritual completo de perfilado', active: true },
+            { id: 'srv-7', name: 'Tintes (Decoloración y color)', price: '35€ - 40€', duration: 45, desc: '45 min • Tono y matiz personalizado', active: true },
+            { id: 'srv-8', name: 'Mechas (Decoloración y color)', price: '25€ - 35€', duration: 45, desc: '45 min • Mechas y reflejos de autor', active: true },
+            { id: 'srv-9', name: 'Permanentes', price: '40€', duration: 60, desc: '60 min • Rizos y moldeado profesional', active: true },
+            { id: 'srv-10', name: 'Bono de cortes semanales', price: '40€', duration: 30, desc: 'Suscripción mensual de pelado continuo', active: true }
+        ];
+
+        // 1. Verificación de sesión al cargar
+        document.addEventListener("DOMContentLoaded", () => {
+            if (getToken()) showDashboard();
+        });
+
+        async function handleAdminLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById("login-email").value.trim();
+            const password = document.getElementById("login-password").value;
+            const errDiv = document.getElementById("login-error");
+            const btn = e.target.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            try {
+                const { token } = await api("ADMIN_LOGIN", { email, password });
+                localStorage.setItem(TOKEN_KEY, token);
+                errDiv.style.display = "none";
+                showDashboard();
+            } catch (err) {
+                errDiv.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> ${err.status === 401 ? "Correo o contraseña incorrectos." : "No se pudo conectar. Inténtalo de nuevo."}`;
+                errDiv.style.display = "block";
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        const CONFIG_STORAGE_KEY = "diegobarber_custom_config_v2";
+
+        function showDashboard() {
+            document.getElementById("login-modal").style.display = "none";
+            document.getElementById("admin-dashboard").style.display = "block";
+            updateSlotsLivePreview();
+            loadExistingConfig();
+            renderServicesList();
+        }
+
+        function adminLogout() {
+            localStorage.removeItem(TOKEN_KEY);
+            location.reload();
+        }
+
+        function addThirtyMinutes(timeStr) {
+            if (!timeStr) return "";
+            const [h, m] = timeStr.split(':').map(Number);
+            const total = h * 60 + m + 30;
+            const hh = String(Math.floor(total / 60)).padStart(2, '0');
+            const mm = String(total % 60).padStart(2, '0');
+            return `${hh}:${mm}`;
+        }
+
+        function updateSlotsLivePreview() {
+            const previewEl = document.getElementById("slots-live-preview");
+            if (!previewEl) return;
+
+            const mStart = document.getElementById("cfg-morning-start").value || "10:00";
+            const mEnd = document.getElementById("cfg-morning-end").value || "13:30";
+            const aStart = document.getElementById("cfg-afternoon-start").value || "16:00";
+            const aEnd = document.getElementById("cfg-afternoon-end").value || "20:30";
+
+            const mSlots = generateSlotsArray(mStart, mEnd);
+            const aSlots = generateSlotsArray(aStart, aEnd);
+
+            const mClose = addThirtyMinutes(mEnd);
+            const aClose = addThirtyMinutes(aEnd);
+
+            previewEl.innerHTML = `
+                <div style="color: #fff; font-weight: 600; margin-bottom: 4px;"><i class="fa-solid fa-eye" style="color: var(--gold); margin-right: 5px;"></i> Vista previa de turnos en la web:</div>
+                <div>☀️ <b>Mañana:</b> ${mSlots.join(', ')} <span style="color: var(--gold);">(Última cita: ${mEnd}h → Cierre: ${mClose}h)</span></div>
+                <div>🌙 <b>Tarde:</b> ${aSlots.join(', ')} <span style="color: var(--gold);">(Última cita: ${aEnd}h → Cierre: ${aClose}h)</span></div>
+            `;
+        }
+
+        // 2. Preset Invierno / Verano
+        function applyPreset(season) {
+            currentSeason = season;
+            document.getElementById("preset-winter").classList.toggle("active", season === "winter");
+            document.getElementById("preset-summer").classList.toggle("active", season === "summer");
+
+            if (season === "winter") {
+                document.getElementById("cfg-morning-start").value = "10:00";
+                document.getElementById("cfg-morning-end").value = "13:30";
+                document.getElementById("cfg-afternoon-start").value = "16:00";
+                document.getElementById("cfg-afternoon-end").value = "20:30";
+                document.getElementById("cfg-sat-start").value = "10:00";
+                document.getElementById("cfg-sat-end").value = "13:30";
+                document.getElementById("cfg-sat-afternoon-closed").checked = true;
+                document.getElementById("cfg-closed-sun").checked = true;
+                document.getElementById("cfg-closed-tue").checked = false;
+            } else {
+                document.getElementById("cfg-morning-start").value = "09:30";
+                document.getElementById("cfg-morning-end").value = "13:30";
+                document.getElementById("cfg-afternoon-start").value = "17:00";
+                document.getElementById("cfg-afternoon-end").value = "21:00";
+                document.getElementById("cfg-sat-start").value = "09:30";
+                document.getElementById("cfg-sat-end").value = "13:30";
+                document.getElementById("cfg-sat-afternoon-closed").checked = true;
+                document.getElementById("cfg-closed-sun").checked = true;
+                document.getElementById("cfg-closed-tue").checked = false;
+            }
+
+            updateSlotsLivePreview();
+
+            const status = document.getElementById("save-status-text");
+            status.innerHTML = `<span style="color: var(--gold);"><i class="fa-solid fa-pen"></i> Plantilla ${season === 'winter' ? 'Invierno' : 'Verano'} cargada. Recuerda pulsar Guardar.</span>`;
+        }
+
+        function escapeHtml(val) {
+            return String(val ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // 3. Renderizar Servicios y Precios
+        function renderServicesList() {
+            const container = document.getElementById("services-admin-list");
+            if (!container) return;
+
+            container.innerHTML = adminServices.map((srv, idx) => `
+                <div class="service-row">
+                    <div class="service-info">
+                        <strong class="service-name">${escapeHtml(srv.name)}</strong>
+                        <span class="service-duration">${escapeHtml(srv.duration)} min</span>
+                    </div>
+
+                    <input type="text" value="${escapeHtml(srv.price || srv.priceStr || '')}" class="admin-input service-price-input" 
+                        onchange="updateServicePrice(${idx}, this.value)" title="Precio editable">
+
+                    <label class="switch" title="Activar/Desactivar servicio">
+                        <input type="checkbox" ${srv.active !== false ? 'checked' : ''} onchange="toggleServiceActive(${idx}, this.checked)">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            `).join('');
+        }
+
+        function updateServicePrice(idx, newPrice) {
+            adminServices[idx].price = newPrice.trim();
+        }
+
+        function toggleServiceActive(idx, isActive) {
+            adminServices[idx].active = isActive;
+        }
+
+        // 5. Generar Array de Turnos según horario de inicio y fin (intervalos de 30 min)
+        function generateSlotsArray(startTimeStr, endTimeStr) {
+            const [startH, startM] = startTimeStr.split(':').map(Number);
+            const [endH, endM] = endTimeStr.split(':').map(Number);
+
+            const startMinutes = startH * 60 + startM;
+            const endMinutes = endH * 60 + endM;
+
+            const slots = [];
+            for (let m = startMinutes; m <= endMinutes; m += 30) {
+                const hh = String(Math.floor(m / 60)).padStart(2, '0');
+                const mm = String(m % 60).padStart(2, '0');
+                slots.push(`${hh}:${mm}`);
+            }
+            return slots;
+        }
+
+        // 6. Construir objeto de configuración completo
+        function buildFullConfigObject() {
+            const mStart = document.getElementById("cfg-morning-start").value;
+            const mEnd = document.getElementById("cfg-morning-end").value;
+            const aStart = document.getElementById("cfg-afternoon-start").value;
+            const aEnd = document.getElementById("cfg-afternoon-end").value;
+            const sStart = document.getElementById("cfg-sat-start").value;
+            const sEnd = document.getElementById("cfg-sat-end").value;
+
+            const morningSlots = generateSlotsArray(mStart, mEnd);
+            const afternoonSlots = generateSlotsArray(aStart, aEnd);
+            const saturdaySlots = generateSlotsArray(sStart, sEnd);
+
+            // Días cerrados: 0 = Dom, 1 = Lun, 2 = Mar, 3 = Mie, 4 = Jue, 5 = Vie, 6 = Sab
+            const closedWeekdays = [];
+            if (document.getElementById("cfg-closed-sun").checked) closedWeekdays.push(0);
+            if (document.getElementById("cfg-closed-mon").checked) closedWeekdays.push(1);
+            if (document.getElementById("cfg-closed-tue").checked) closedWeekdays.push(2);
+            if (document.getElementById("cfg-closed-wed").checked) closedWeekdays.push(3);
+            if (document.getElementById("cfg-closed-thu").checked) closedWeekdays.push(4);
+            if (document.getElementById("cfg-closed-fri").checked) closedWeekdays.push(5);
+            if (document.getElementById("cfg-closed-sat").checked) closedWeekdays.push(6);
+
+            return {
+                action: "SAVE_CONFIG",
+                temporada: currentSeason === 'winter' ? 'Invierno' : 'Verano',
+                morningSlots: morningSlots.join(','),
+                afternoonSlots: afternoonSlots.join(','),
+                saturdaySlots: saturdaySlots.join(','),
+                saturdayAfternoonClosed: document.getElementById("cfg-sat-afternoon-closed").checked ? "SI" : "NO",
+                closedWeekdays: closedWeekdays.join(','),
+                servicesJson: JSON.stringify(adminServices),
+                updatedAt: new Date().toISOString()
+            };
+        }
+
+        // 7. Guardar en Make.com y en LocalStorage
+        async function saveAllAdminConfig() {
+            const btn = document.getElementById("btn-save-all");
+            const status = document.getElementById("save-status-text");
+
+            // Validar que cada turno tenga la primera cita antes (o igual) que la última; si no, se guardaría un turno vacío
+            const toMin = (t) => { const [h, m] = (t || "").split(':').map(Number); return h * 60 + m; };
+            const ranges = [
+                ["Mañana", "cfg-morning-start", "cfg-morning-end"],
+                ["Tarde", "cfg-afternoon-start", "cfg-afternoon-end"],
+                ["Sábado", "cfg-sat-start", "cfg-sat-end"]
+            ];
+            for (const [label, a, b] of ranges) {
+                const va = document.getElementById(a).value, vb = document.getElementById(b).value;
+                if (!va || !vb || isNaN(toMin(va)) || isNaN(toMin(vb)) || toMin(va) > toMin(vb)) {
+                    status.innerHTML = `<span style="color: var(--danger); font-weight: 600;"><i class="fa-solid fa-triangle-exclamation"></i> Revisa el turno de ${label}: la primera cita debe ser antes que la última.</span>`;
+                    return;
+                }
+            }
+            if (toMin(document.getElementById("cfg-morning-end").value) >= toMin(document.getElementById("cfg-afternoon-start").value)) {
+                status.innerHTML = `<span style="color: var(--danger); font-weight: 600;"><i class="fa-solid fa-triangle-exclamation"></i> La tarde debe empezar después de la última cita de la mañana.</span>`;
+                return;
+            }
+
+            const configData = buildFullConfigObject();
+
+            btn.disabled = true;
+            status.innerHTML = `<span style="color: var(--gold);"><i class="fa-solid fa-spinner fa-spin"></i> Guardando cambios...</span>`;
+
+            try {
+                const { config: saved } = await api("SAVE_CONFIG", { ...configData, token: getToken() });
+                // El servidor devuelve lo que ha quedado guardado en la hoja: comprobar que coincide
+                const norm = (v) => String(v ?? "").replace(/\s+/g, "");
+                const keys = ["morningSlots", "afternoonSlots", "saturdaySlots", "saturdayAfternoonClosed", "closedWeekdays"];
+                const mismatch = keys.filter(k => norm(saved[k]) !== norm(configData[k]));
+                if (mismatch.length) {
+                    console.warn("El horario guardado no coincide:", mismatch, saved);
+                    status.innerHTML = `<span style="color: var(--danger); font-weight: 600;"><i class="fa-solid fa-triangle-exclamation"></i> Se guardó, pero la hoja devuelve otro horario. Revisa la pestaña de configuración en Google Sheets.</span>`;
+                    return;
+                }
+                localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(saved));
+                status.innerHTML = `<span style="color: var(--success); font-weight: 600;"><i class="fa-solid fa-circle-check"></i> ¡Guardado y comprobado! Los clientes ya ven el horario nuevo.</span>`;
+            } catch (err) {
+                console.error("Error guardando:", err);
+                if (err.status === 401) {
+                    alert("Tu sesión ha caducado. Vuelve a iniciar sesión.");
+                    adminLogout();
+                    return;
+                }
+                status.innerHTML = `<span style="color: var(--danger); font-weight: 600;"><i class="fa-solid fa-triangle-exclamation"></i> NO se ha guardado: ${escapeHtml(err.message)}</span>`;
+            } finally {
+                btn.disabled = false;
+                setTimeout(() => {
+                    status.innerHTML = `<span style="color: var(--text-muted);"><i class="fa-solid fa-circle-check" style="color: var(--success);"></i> Listo para guardar</span>`;
+                }, 4000);
+            }
+        }
+
+        // Restaurar valores exactos guardados por Diego SIN machacarlos con la plantilla por defecto
+        function restoreConfigToAdminUI(cfg) {
+            if (!cfg || typeof cfg !== 'object') return;
+            try {
+                if (cfg.temporada) {
+                    currentSeason = (cfg.temporada === 'Verano') ? 'summer' : 'winter';
+                    document.getElementById("preset-winter").classList.toggle("active", currentSeason === "winter");
+                    document.getElementById("preset-summer").classList.toggle("active", currentSeason === "summer");
+                }
+
+                const parseSlots = (val) => {
+                    if (!val) return [];
+                    return Array.isArray(val) ? val : val.toString().split(',').map(s => s.trim()).filter(Boolean);
+                };
+
+                const mArr = parseSlots(cfg.morningSlots || cfg['morningSlots (B)']);
+                if (mArr.length > 0) {
+                    document.getElementById("cfg-morning-start").value = mArr[0];
+                    document.getElementById("cfg-morning-end").value = mArr[mArr.length - 1];
+                }
+
+                const aArr = parseSlots(cfg.afternoonSlots || cfg['afternoonSlots (C)']);
+                if (aArr.length > 0) {
+                    document.getElementById("cfg-afternoon-start").value = aArr[0];
+                    document.getElementById("cfg-afternoon-end").value = aArr[aArr.length - 1];
+                }
+
+                const sArr = parseSlots(cfg.saturdaySlots || cfg['saturdaySlots (D)']);
+                if (sArr.length > 0) {
+                    document.getElementById("cfg-sat-start").value = sArr[0];
+                    document.getElementById("cfg-sat-end").value = sArr[sArr.length - 1];
+                }
+
+                const satClosed = cfg.saturdayAfternoonClosed !== undefined ? cfg.saturdayAfternoonClosed : cfg['saturdayAfternoonClosed (E)'];
+                if (satClosed !== undefined) {
+                    document.getElementById("cfg-sat-afternoon-closed").checked = (satClosed === "SI" || satClosed === true || satClosed === "true");
+                }
+
+                const cWeekdays = cfg.closedWeekdays !== undefined ? cfg.closedWeekdays : cfg['closedWeekdays (F)'];
+                if (cWeekdays !== undefined) {
+                    const closedArr = Array.isArray(cWeekdays) ? cWeekdays : cWeekdays.toString().split(',').map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n));
+                    document.getElementById("cfg-closed-sun").checked = closedArr.includes(0);
+                    document.getElementById("cfg-closed-mon").checked = closedArr.includes(1);
+                    document.getElementById("cfg-closed-tue").checked = closedArr.includes(2);
+                    document.getElementById("cfg-closed-wed").checked = closedArr.includes(3);
+                    document.getElementById("cfg-closed-thu").checked = closedArr.includes(4);
+                    document.getElementById("cfg-closed-fri").checked = closedArr.includes(5);
+                    document.getElementById("cfg-closed-sat").checked = closedArr.includes(6);
+                }
+
+                const srvJson = cfg.servicesJson || cfg['servicesJson (G)'];
+                if (srvJson) {
+                    const parsedSrv = typeof srvJson === 'string' ? JSON.parse(srvJson) : srvJson;
+                    if (Array.isArray(parsedSrv) && parsedSrv.length > 0) {
+                        adminServices = parsedSrv;
+                        renderServicesList();
+                    }
+                }
+
+                updateSlotsLivePreview();
+            } catch (e) {
+                console.warn("Error restaurando configuración en admin:", e);
+            }
+        }
+
+        // 8. Cargar configuración: primero la copia local (instantánea) y luego la real del servidor
+        async function loadExistingConfig() {
+            try { localStorage.removeItem("diegobarber_custom_config"); } catch (e) { }
+
+            const saved = localStorage.getItem(CONFIG_STORAGE_KEY);
+            if (saved) {
+                try { restoreConfigToAdminUI(JSON.parse(saved)); } catch (e) { }
+            }
+
+            try {
+                const remoteCfg = await api("GET_CONFIG");
+                localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(remoteCfg));
+                restoreConfigToAdminUI(remoteCfg);
+            } catch (err) {
+                console.log("No se pudo leer la configuración del servidor:", err);
+            }
+        }
+    </script>
+</body>
+
+</html>
