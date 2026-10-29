@@ -95,6 +95,15 @@ test("si Diego cambia el horario, una hora que ya no existe se rechaza", async (
     assert.equal(r.success, false);
 });
 
+test("si Diego amplía el horario hasta las 21:00, las 21:00 sí se pueden reservar", async () => {
+    const store = freshStore();
+    assert.equal((await handleAction("CREATE", { ...client, date: FRIDAY, time: "21:00" }, ctx(store))).success, false);
+    await store.saveConfig({ afternoonSlots: "17:00,17:30,18:00,18:30,19:00,19:30,20:00,20:30,21:00" });
+    const day = await handleAction("GET_SLOTS", { date: FRIDAY, duration: 30 }, ctx(store));
+    assert.equal(day.slots.at(-1).time, "21:00");
+    assert.equal((await handleAction("CREATE", { ...client, date: FRIDAY, time: "21:00" }, ctx(store))).success, true);
+});
+
 test("buscar y cancelar exige código + teléfono, y respeta las 2 horas", async () => {
     const store = freshStore();
     const { booking } = await handleAction("CREATE", { ...client, date: FRIDAY, time: "18:00" }, ctx(store));
