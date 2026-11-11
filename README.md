@@ -16,6 +16,7 @@ Web de reservas + panel de Diego, alojada **gratis** en Netlify. Sustituye al es
 - **Precio y duración** salen del servidor, no de lo que mande el navegador.
 - **Consultar/cancelar** exige código **y** teléfono. Cancelar respeta las 2 horas de antelación.
 - **Panel de admin:** la contraseña ya no está en el código; la comprueba el servidor y guardar el horario exige haber iniciado sesión.
+- **Diego cancela desde el panel:** "Próximas citas" lista las citas pendientes. Al cancelar una, la hoja queda en `CANCELADA (barbería)`, se borra del Calendar y el cliente recibe un email con un botón para reservar otra cita en la web (con un motivo opcional). Diego puede cancelar aunque falten menos de 2 horas.
 
 ## Estructura
 
@@ -26,7 +27,7 @@ public/                  La web (lo que ve el cliente)
 netlify/functions/api.mjs   Servidor (/api)
 netlify/lib/
   schedule.mjs           Reglas de horario (turnos, ocupado, pasado, 2 h...)
-  actions.mjs            Acciones: GET_CONFIG, GET_SLOTS, CREATE, LOOKUP, CANCEL, ADMIN_LOGIN, SAVE_CONFIG
+  actions.mjs            Acciones: GET_CONFIG, GET_SLOTS, CREATE, LOOKUP, CANCEL, ADMIN_LOGIN, SAVE_CONFIG, ADMIN_BOOKINGS, ADMIN_CANCEL
   store.mjs              Lectura/escritura en Google Sheets (por nombre de columna)
   google.mjs             Conexión con Google Sheets y Calendar
   mail.mjs               Emails desde Gmail

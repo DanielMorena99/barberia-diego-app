@@ -1,6 +1,9 @@
 [build]
   publish = "public"
   functions = "netlify/functions"
+  # Cada deploy a producción gasta 15 créditos: si un cambio solo toca README, tests o scripts, no se publica.
+  # (El primer deploy y los que lanzas a mano desde Netlify se publican siempre.)
+  ignore = "[ -n \"$CACHED_COMMIT_REF\" ] && [ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- public netlify netlify.toml package.json package-lock.json"
 
 [functions]
   node_bundler = "esbuild"

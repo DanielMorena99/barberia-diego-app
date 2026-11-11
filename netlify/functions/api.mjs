@@ -12,7 +12,9 @@ export async function handleRequest(req, env = process.env) {
     let payload;
     try { payload = await req.json(); } catch { return json({ error: "JSON no válido" }, 400); }
     try {
-        const result = await handleAction(payload.action, payload, { store: createStore(env), env });
+        // Dirección de la web para los enlaces de los emails (PUBLIC_SITE_URL si se quiere fijar un dominio)
+        const siteUrl = String(env.PUBLIC_SITE_URL || new URL(req.url).origin).replace(/\/+$/, "");
+        const result = await handleAction(payload.action, payload, { store: createStore(env), env, siteUrl });
         return json(result);
     } catch (err) {
         if (err instanceof UserError) return json({ success: false, message: err.message }, err.status);

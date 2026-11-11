@@ -375,6 +375,78 @@
             margin: 60px auto 0 auto;
             text-align: center;
         }
+
+        /* Próximas citas */
+        .bk-day {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--gold);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin: 14px 0 6px 0;
+        }
+
+        .bk-item {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+        }
+
+        .bk-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .bk-time {
+            font-weight: 700;
+            font-size: 14px;
+            color: #fff;
+        }
+
+        .bk-info {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.6;
+            margin-top: 2px;
+            overflow-wrap: anywhere;
+        }
+
+        .bk-info a {
+            color: var(--gold);
+        }
+
+        .btn-danger-sm {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: var(--danger);
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .btn-danger-sm:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+
+        .bk-confirm {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed var(--border-color);
+        }
+
+        .bk-confirm textarea {
+            min-height: 54px;
+            resize: vertical;
+            font-family: inherit;
+        }
     </style>
 </head>
 
@@ -421,7 +493,7 @@
                 <img src="logo.jpg" alt="Logo" style="height: 38px; width: auto; border-radius: 6px;">
                 <div>
                     <h1 style="font-size: 16px; margin: 0; font-family: 'Playfair Display', serif; color: #fff;">Panel de Diego</h1>
-                    <span style="font-size: 10px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Control de Horarios y Tarifas</span>
+                    <span style="font-size: 10px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Citas, Horarios y Tarifas</span>
                 </div>
             </div>
 
@@ -433,6 +505,20 @@
                     <i class="fa-solid fa-right-from-bracket"></i> Salir
                 </button>
             </div>
+        </div>
+
+        <!-- SECCIÓN: PRÓXIMAS CITAS (Diego puede cancelar y avisar al cliente) -->
+        <div class="admin-card">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+                <div>
+                    <h2 class="admin-title"><i class="fa-solid fa-calendar-check" style="color: var(--gold); font-size: 16px;"></i> Próximas Citas</h2>
+                    <p class="admin-subtitle" style="margin-bottom: 0;">Si cancelas una, el cliente recibe un email con el enlace para pedir otra</p>
+                </div>
+                <button type="button" onclick="loadAdminBookings()" class="btn-gold" style="width: auto; flex: none; padding: 9px 11px; font-size: 13px; background: transparent; color: var(--gold); border: 1px solid var(--border-color);" aria-label="Actualizar lista de citas">
+                    <i class="fa-solid fa-rotate"></i>
+                </button>
+            </div>
+            <div id="bookings-admin-list" style="margin-top: 6px;"></div>
         </div>
 
         <!-- SECCIÓN A: PLANTILLAS RÁPIDAS DE TEMPORADA (MODO 1-TOQUE) -->
@@ -685,6 +771,122 @@
             updateSlotsLivePreview();
             loadExistingConfig();
             renderServicesList();
+            loadAdminBookings();
+        }
+
+        // ---------------------------------------------------------------- Próximas citas
+        let adminBookings = [];
+        const WEEKDAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+
+        function prettyDay(date) {
+            const [y, m, d] = date.split("-").map(Number);
+            const dow = WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+            return `${dow} ${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}`;
+        }
+
+        function bookingsMessage(html, color = "var(--text-muted)") {
+            document.getElementById("bookings-admin-list").innerHTML =
+                `<p style="font-size: 12px; color: ${color}; text-align: center; padding: 14px 6px; margin: 0;">${html}</p>`;
+        }
+
+        function handleSessionError(err) {
+            if (err.status !== 401) return false;
+            alert("Tu sesión ha caducado. Vuelve a iniciar sesión.");
+            adminLogout();
+            return true;
+        }
+
+        async function loadAdminBookings() {
+            bookingsMessage(`<i class="fa-solid fa-spinner fa-spin"></i> Cargando citas...`, "var(--gold)");
+            try {
+                const { bookings } = await api("ADMIN_BOOKINGS", { token: getToken() });
+                adminBookings = bookings || [];
+                renderAdminBookings();
+            } catch (err) {
+                if (handleSessionError(err)) return;
+                bookingsMessage(`<i class="fa-solid fa-triangle-exclamation"></i> No se pudieron cargar las citas: ${escapeHtml(err.message)}`, "var(--danger)");
+            }
+        }
+
+        function renderAdminBookings() {
+            if (!adminBookings.length) {
+                bookingsMessage("No hay citas pendientes.");
+                return;
+            }
+            let html = "", lastDay = "";
+            adminBookings.forEach((b, idx) => {
+                if (b.date !== lastDay) {
+                    html += `<div class="bk-day">${escapeHtml(prettyDay(b.date))}</div>`;
+                    lastDay = b.date;
+                }
+                const phone = b.clientPhone ? `<a href="tel:${escapeHtml(b.clientPhone.replace(/\s+/g, ""))}">${escapeHtml(b.clientPhone)}</a>` : "-";
+                html += `
+                <div class="bk-item" id="bk-${idx}">
+                    <div class="bk-row">
+                        <div>
+                            <div class="bk-time">${escapeHtml(b.time)}${b.endTime ? " - " + escapeHtml(b.endTime) : ""} · ${escapeHtml(b.clientName || "Sin nombre")}</div>
+                            <div class="bk-info">
+                                ${escapeHtml(b.serviceName)}${b.price ? " · " + escapeHtml(b.price) : ""}<br>
+                                <i class="fa-solid fa-phone"></i> ${phone}
+                                ${b.clientEmail ? `<br><i class="fa-solid fa-envelope"></i> ${escapeHtml(b.clientEmail)}` : ""}
+                                ${b.clientNotes ? `<br><i class="fa-solid fa-note-sticky"></i> ${escapeHtml(b.clientNotes)}` : ""}
+                                <br><span style="font-size: 10px;">#${escapeHtml(b.bookingId)}</span>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-danger-sm" onclick="askCancelBooking(${idx})">
+                            <i class="fa-solid fa-xmark"></i> Cancelar
+                        </button>
+                    </div>
+                    <div class="bk-confirm" id="bk-confirm-${idx}" style="display: none;"></div>
+                </div>`;
+            });
+            document.getElementById("bookings-admin-list").innerHTML = html;
+        }
+
+        function askCancelBooking(idx) {
+            const b = adminBookings[idx];
+            const box = document.getElementById(`bk-confirm-${idx}`);
+            if (!b || !box) return;
+            const notice = b.clientEmail
+                ? `Se enviará un email a <b>${escapeHtml(b.clientEmail)}</b> con el enlace a la web para pedir otra cita.`
+                : `<span style="color: var(--danger);">Este cliente no dejó email: avísale tú por teléfono.</span>`;
+            box.innerHTML = `
+                <p style="font-size: 12px; margin: 0 0 8px 0; line-height: 1.5;">¿Cancelar la cita de <b>${escapeHtml(b.clientName)}</b> el <b>${escapeHtml(prettyDay(b.date))}</b> a las <b>${escapeHtml(b.time)}</b>? ${notice}</p>
+                ${b.clientEmail ? `<textarea id="bk-reason-${idx}" class="admin-input" maxlength="300" placeholder="Motivo (opcional, aparece en el email)"></textarea>` : ""}
+                <div style="display: flex; gap: 8px; margin-top: 8px; justify-content: flex-end; flex-wrap: wrap;">
+                    <button type="button" class="btn-gold" style="width: auto; padding: 7px 12px; font-size: 11px; background: transparent; color: var(--text-muted); border: 1px solid var(--border-color);" onclick="closeCancelBooking(${idx})">Volver</button>
+                    <button type="button" class="btn-danger-sm" id="bk-go-${idx}" onclick="confirmCancelBooking(${idx})"><i class="fa-solid fa-check"></i> Sí, cancelar cita</button>
+                </div>
+                <div id="bk-msg-${idx}" style="font-size: 11px; margin-top: 6px;"></div>`;
+            box.style.display = "block";
+        }
+
+        function closeCancelBooking(idx) {
+            const box = document.getElementById(`bk-confirm-${idx}`);
+            if (box) { box.style.display = "none"; box.innerHTML = ""; }
+        }
+
+        async function confirmCancelBooking(idx) {
+            const b = adminBookings[idx];
+            const btn = document.getElementById(`bk-go-${idx}`);
+            const msg = document.getElementById(`bk-msg-${idx}`);
+            const reason = document.getElementById(`bk-reason-${idx}`)?.value || "";
+            btn.disabled = true;
+            msg.innerHTML = `<span style="color: var(--gold);"><i class="fa-solid fa-spinner fa-spin"></i> Cancelando...</span>`;
+            try {
+                const r = await api("ADMIN_CANCEL", { token: getToken(), bookingId: b.bookingId, reason });
+                const text = r.alreadyCancelled ? "Esta cita ya estaba cancelada."
+                    : r.emailed ? "Cita cancelada. El cliente ha recibido el email."
+                    : r.hasEmail ? "Cita cancelada, pero el email no se pudo enviar: avisa al cliente por teléfono."
+                    : "Cita cancelada. Avisa al cliente por teléfono.";
+                const color = r.emailed || r.alreadyCancelled ? "var(--success)" : "var(--gold)";
+                document.getElementById(`bk-${idx}`).innerHTML =
+                    `<p style="font-size: 12px; margin: 0; color: ${color};"><i class="fa-solid fa-circle-check"></i> ${escapeHtml(b.time)} · ${escapeHtml(b.clientName)}: ${text}</p>`;
+            } catch (err) {
+                if (handleSessionError(err)) return;
+                btn.disabled = false;
+                msg.innerHTML = `<span style="color: var(--danger);"><i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(err.message)}</span>`;
+            }
         }
 
         function adminLogout() {
@@ -845,7 +1047,7 @@
             };
         }
 
-        // 7. Guardar en Make.com y en LocalStorage
+        // 7. Guardar en el servidor (Google Sheets) y en LocalStorage
         async function saveAllAdminConfig() {
             const btn = document.getElementById("btn-save-all");
             const status = document.getElementById("save-status-text");

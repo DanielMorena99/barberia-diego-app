@@ -59,6 +59,21 @@ export const templates = {
         subject: `Cita cancelada #${b.bookingId}`,
         html: shell("CITA CANCELADA", "#ef4444", `<p>Hola <b>${esc(b.clientName)}</b>, tu cita ha sido cancelada:</p>${details(b)}<p>¡Esperamos verte pronto!</p>`)
     }),
+    // Cuando es Diego quien cancela desde el panel: enlace a la web para pedir otra cita
+    clientCancelledByShop: (b, { siteUrl = "", reason = "" } = {}) => {
+        const url = /^https?:\/\//i.test(siteUrl) ? siteUrl : "";
+        const link = url
+            ? `<div style="text-align:center; margin:22px 0 8px;"><a href="${esc(url)}" style="background:#c9a857; color:#121212; text-decoration:none; font-weight:bold; padding:12px 22px; border-radius:8px; display:inline-block;">Reservar otra cita</a></div>
+  <p style="font-size:12px; color:#9ca3af; text-align:center;">O entra en <a style="color:#c9a857" href="${esc(url)}">${esc(url.replace(/^https?:\/\//i, ""))}</a></p>`
+            : `<p>Puedes reservar otra cita cuando quieras desde nuestra web.</p>`;
+        return {
+            subject: `Tu cita #${b.bookingId} ha sido cancelada por la barbería`,
+            html: shell("CITA CANCELADA POR LA BARBERÍA", "#ef4444", `
+  <p>Hola <b>${esc(b.clientName)}</b>, sentimos comunicarte que hemos tenido que cancelar tu cita:</p>${details(b)}
+  ${reason ? `<p><b style="color:#c9a857;">Motivo:</b> ${esc(reason)}</p>` : ""}
+  <p>Disculpa las molestias. Elige el día y la hora que mejor te vengan:</p>${link}`)
+        };
+    },
     diegoNew: (b) => ({
         subject: `💈 Nueva cita: ${b.clientName} - ${prettyDate(b.date)} ${b.time}h`,
         html: shell("NUEVA CITA", "#22c55e", `${details(b)}

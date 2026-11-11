@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import {
     computeDaySlots, validateBookingSlot, eventToRange, bookingToRange, overlaps,
     blockMinutes, fromMinutes, toMinutes, parseSlotList, parseWeekdays, isValidDate, isValidTime,
-    minutesUntil, CANCEL_MIN_HOURS
+    minutesUntil, nowInMadrid, CANCEL_MIN_HOURS
 } from "./schedule.mjs";
 import { STATUS_CONFIRMED, STATUS_CANCELLED, isCancelled } from "./store.mjs";
 import { sendMail, templates } from "./mail.mjs";
@@ -63,6 +63,17 @@ function publicBooking(b) {
     };
 }
 
+// Datos de una cita para el panel de Diego (él sí ve teléfono, email y notas)
+function adminBooking(b) {
+    return {
+        bookingId: b.bookingId, date: b.date, time: b.time, endTime: b.endTime,
+        serviceName: b.serviceName, price: b.price, clientName: b.clientName,
+        clientPhone: b.clientPhone, clientEmail: b.clientEmail, clientNotes: b.clientNotes
+    };
+}
+
+export const STATUS_CANCELLED_BY_SHOP = `${STATUS_CANCELLED} (barbería)`;
+
 // ---------------------------------------------------------------- Admin (token firmado)
 
 function tokenSecret(env) {
@@ -82,6 +93,10 @@ function verifyToken(env, token) {
     if (!exp || !sig || Number(exp) < Date.now()) return false;
     const expected = crypto.createHmac("sha256", tokenSecret(env)).update(exp).digest("base64url");
     return sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
+}
+
+function requireAdmin(env, p) {
+    if (!verifyToken(env, p.token)) throw new UserError("Sesión caducada. Vuelve a iniciar sesión.", 401);
 }
 
 function safeEqual(a, b) {
@@ -113,7 +128,7 @@ function validateConfig(p) {
 
 // ---------------------------------------------------------------- Acciones
 
-export async function handleAction(action, p, { store, env, now = new Date() }) {
+export async function handleAction(action, p, { store, env, now = new Date(), siteUrl = "" }) {
     switch (action) {
         case "GET_CONFIG": {
             const c = await store.getConfig();
@@ -126,16 +141,12 @@ export async function handleAction(action, p, { store, env, now = new Date() }) 
 
         case "GET_SLOTS": {
             if (!isValidDate(p.date)) throw new UserError("Fecha no válida.");
-            const config = await store.getConfig();
-            const { ranges } = await busyRangesFor(store, p.date);
+            // Configuración, Calendar y hoja a la vez: la función termina antes (menos créditos)
+            const [config, { ranges }] = await Promise.all([store.getConfig(), busyRangesFor(store, p.date)]);
             return computeDaySlots({ date: p.date, duration: parseInt(p.duration, 10) || 30, config, busyRanges: ranges, now });
         }
 
         case "CREATE": {
-            const config = await store.getConfig();
-            // El precio y la duración salen del servidor, no de lo que mande el navegador
-            const service = parseServices(config).find(s => s.id === p.serviceId && s.active !== false);
-            if (!service) throw new UserError("Ese servicio ya no está disponible. Recarga la página.");
             const clientName = clean(p.clientName, 80), clientPhone = clean(p.clientPhone, 30);
             const clientEmail = clean(p.clientEmail, 120), clientNotes = clean(p.clientNotes, 500);
             if (clientName.length < 2) throw new UserError("Escribe tu nombre.");
@@ -143,8 +154,11 @@ export async function handleAction(action, p, { store, env, now = new Date() }) 
             if (clientEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail)) throw new UserError("El email no es válido.");
             if (!isValidDate(p.date) || !isValidTime(p.time)) throw new UserError("Fecha u hora no válidas.");
 
+            const [config, { ranges, bookings }] = await Promise.all([store.getConfig(), busyRangesFor(store, p.date)]);
+            // El precio y la duración salen del servidor, no de lo que mande el navegador
+            const service = parseServices(config).find(s => s.id === p.serviceId && s.active !== false);
+            if (!service) throw new UserError("Ese servicio ya no está disponible. Recarga la página.");
             const duration = parseInt(service.duration, 10) || 30;
-            const { ranges, bookings } = await busyRangesFor(store, p.date);
             const problem = validateBookingSlot({ date: p.date, time: p.time, duration, config, busyRanges: ranges, now });
             if (problem) return { success: false, message: problem };
 
@@ -215,11 +229,40 @@ export async function handleAction(action, p, { store, env, now = new Date() }) 
         }
 
         case "SAVE_CONFIG": {
-            if (!verifyToken(env, p.token)) throw new UserError("Sesión caducada. Vuelve a iniciar sesión.", 401);
+            requireAdmin(env, p);
             const cfg = validateConfig(p);
             await store.saveConfig(cfg);
             const saved = await store.getConfig();
             return { success: true, config: saved };
+        }
+
+        case "ADMIN_BOOKINGS": {
+            requireAdmin(env, p);
+            const today = nowInMadrid(now).date;
+            // Si hay filas repetidas con el mismo código, vale la última (igual que al buscar)
+            const byId = new Map();
+            for (const b of await store.listBookings()) byId.set(b.bookingId.toUpperCase(), b);
+            const bookings = [...byId.values()]
+                .filter(b => isValidDate(b.date) && b.date >= today && !isCancelled(b.status))
+                .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+                .map(adminBooking);
+            return { bookings };
+        }
+
+        case "ADMIN_CANCEL": {
+            requireAdmin(env, p);
+            const b = findBooking(await store.listBookings(), p.bookingId);
+            if (!b) throw new UserError("No se encontró esa cita. Recarga la lista.", 404);
+            if (isCancelled(b.status)) return { success: true, alreadyCancelled: true, emailed: false };
+            // Diego puede cancelar aunque falten menos de 2 horas, pero no una cita que ya ha pasado
+            if (minutesUntil(b.date, b.time || "00:00", now) < 0) throw new UserError("Esa cita ya ha pasado, no se puede cancelar.");
+
+            await store.updateBooking(b.row, { status: STATUS_CANCELLED_BY_SHOP });
+            try { await store.deleteEvent(b.eventId); } catch (err) { console.error("No se pudo borrar el evento:", err.message); }
+            const emailed = b.clientEmail
+                ? await sendMail(env, { to: b.clientEmail, ...templates.clientCancelledByShop(b, { siteUrl, reason: clean(p.reason, 300) }) })
+                : false;
+            return { success: true, emailed, hasEmail: Boolean(b.clientEmail) };
         }
 
         default:

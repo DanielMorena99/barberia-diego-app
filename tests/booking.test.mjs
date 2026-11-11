@@ -6,6 +6,7 @@ import fs from "node:fs";
 import { computeDaySlots, eventToRange, madridOffset, minutesUntil, parseWeekdays, DEFAULT_CONFIG } from "../netlify/lib/schedule.mjs";
 import { handleAction, samePhone } from "../netlify/lib/actions.mjs";
 import { createLocalStore, mapBookingHeaders, normalizeDate } from "../netlify/lib/store.mjs";
+import { templates } from "../netlify/lib/mail.mjs";
 
 // Miércoles 28/10/2026 a las 18:00 en Madrid (UTC+1)
 const NOW = new Date("2026-10-28T17:00:00Z");
@@ -125,6 +126,47 @@ test("panel: sin token no se puede guardar el horario; con login sí", async () 
     const { token } = await handleAction("ADMIN_LOGIN", { email: "Diego@test.test", password: "secreto-largo" }, ctx(store));
     const r = await handleAction("SAVE_CONFIG", { ...cfg, token }, ctx(store));
     assert.equal(r.config.afternoonSlots, "17:00,17:30");
+});
+
+test("panel: Diego ve las próximas citas y puede cancelarlas (también con menos de 2 h)", async () => {
+    const store = freshStore();
+    const login = () => handleAction("ADMIN_LOGIN", { email: "diego@test.test", password: "secreto-largo" }, ctx(store));
+    const { token } = await login();
+    const late = await handleAction("CREATE", { ...client, date: FRIDAY, time: "19:00" }, ctx(store));
+    const today = await handleAction("CREATE", { ...client, clientName: "Luis", date: "2026-10-28", time: "19:00" }, ctx(store));
+
+    await assert.rejects(handleAction("ADMIN_BOOKINGS", { token: "falso" }, ctx(store)), /Sesión/);
+    await assert.rejects(handleAction("ADMIN_CANCEL", { token: "falso", bookingId: late.booking.bookingId }, ctx(store)), /Sesión/);
+
+    const { bookings } = await handleAction("ADMIN_BOOKINGS", { token }, ctx(store));
+    assert.deepEqual(bookings.map(b => b.bookingId), [today.booking.bookingId, late.booking.bookingId]);
+    assert.equal(bookings[0].clientPhone, "600 111 222");
+
+    // Hoy a las 19:00 y son las 18:00: el cliente no puede, Diego sí
+    const r = await handleAction("ADMIN_CANCEL", { token, bookingId: today.booking.bookingId, reason: "Imprevisto" }, ctx(store));
+    assert.equal(r.success, true);
+    assert.equal(r.hasEmail, false);
+    const saved = (await store.listBookings()).find(b => b.bookingId === today.booking.bookingId);
+    assert.equal(saved.status, "CANCELADA (barbería)");
+    assert.equal((await handleAction("GET_SLOTS", { date: "2026-10-28", duration: 30 }, ctx(store))).slots.find(s => s.time === "19:00").available, true);
+    assert.equal((await handleAction("ADMIN_BOOKINGS", { token }, ctx(store))).bookings.length, 1);
+    assert.equal((await handleAction("ADMIN_CANCEL", { token, bookingId: today.booking.bookingId }, ctx(store))).alreadyCancelled, true);
+
+    // Una cita que ya ha pasado no se cancela
+    const past = await handleAction("CREATE", { ...client, date: FRIDAY, time: "10:00" }, ctx(store));
+    const later = { store, env, now: new Date("2026-10-30T12:00:00Z") };
+    await assert.rejects(handleAction("ADMIN_CANCEL", { token, bookingId: past.booking.bookingId }, later), /ya ha pasado/);
+});
+
+test("email de cancelación de la barbería: enlace a la web, motivo y sin teléfono", () => {
+    const b = { bookingId: "DIEGO-123456", clientName: "Ana <b>", serviceName: "Corte", date: FRIDAY, time: "18:00", endTime: "18:30", price: "10€", clientPhone: "600111222" };
+    const mail = templates.clientCancelledByShop(b, { siteUrl: "https://barberia.example", reason: "Cierre por obras" });
+    assert.match(mail.subject, /DIEGO-123456/);
+    assert.match(mail.html, /href="https:\/\/barberia\.example"/);
+    assert.match(mail.html, /Cierre por obras/);
+    assert.match(mail.html, /Ana &lt;b&gt;/);
+    assert.ok(!mail.html.includes("600111222"));
+    assert.ok(!templates.clientCancelledByShop(b, { siteUrl: "javascript:alert(1)" }).html.includes("javascript:"));
 });
 
 test("utilidades: teléfonos y minutos hasta la cita", () => {

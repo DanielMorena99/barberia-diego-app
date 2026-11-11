@@ -67,7 +67,12 @@ function createSheetsStore(env) {
     const bookingsTab = env.SHEET_BOOKINGS_TAB || "Reservas";
     const configTab = env.SHEET_CONFIG_TAB || "Config";
 
-    async function loadBookingsTable() {
+    // La última lectura de "Reservas" se reutiliza dentro de la misma petición para no leer la hoja varias veces.
+    // listBookings() siempre lee de nuevo; añadir/actualizar usan esa lectura y la invalidan al escribir.
+    let cachedTable = null;
+
+    async function loadBookingsTable({ fresh = false } = {}) {
+        if (cachedTable && !fresh) return cachedTable;
         const rows = await google.readTab(env, bookingsTab);
         if (rows.length === 0) throw new Error(`La pestaña "${bookingsTab}" está vacía o no existe.`);
         const header = rows[0];
@@ -78,7 +83,8 @@ function createSheetsStore(env) {
         // Mantener el mismo formato de fecha que ya hay en la hoja
         const sampleDate = rows.slice(1).map(r => r[map.date]).find(Boolean) || "";
         const dateStyle = /^\d{1,2}\/\d{1,2}\/\d{4}/.test(sampleDate) ? "dmy" : "iso";
-        return { rows, header, map, dateStyle };
+        cachedTable = { rows, header, map, dateStyle };
+        return cachedTable;
     }
 
     function rowToBooking(row, map, rowNumber) {
@@ -138,12 +144,13 @@ function createSheetsStore(env) {
         },
 
         async listBookings() {
-            const { rows, map } = await loadBookingsTable();
+            const { rows, map } = await loadBookingsTable({ fresh: true });
             return rows.slice(1).map((r, i) => rowToBooking(r, map, i + 2)).filter(b => b.bookingId);
         },
 
         async addBooking(b) {
             const { header, map, dateStyle } = await loadBookingsTable();
+            cachedTable = null;
             return google.appendRow(env, bookingsTab, bookingToRow(b, header, map, dateStyle));
         },
 
@@ -151,6 +158,7 @@ function createSheetsStore(env) {
             const { rows, header, map, dateStyle } = await loadBookingsTable();
             const existing = rows[rowNumber - 1] || [];
             const current = rowToBooking(existing, map, rowNumber);
+            cachedTable = null;
             await google.updateRow(env, bookingsTab, rowNumber, bookingToRow({ ...current, ...patch }, header, map, dateStyle, existing));
         },
 
