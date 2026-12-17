@@ -7,7 +7,8 @@ import { DEFAULT_CONFIG, madridOffset } from "./schedule.mjs";
 
 export const STATUS_CONFIRMED = "CONFIRMADA";
 export const STATUS_CANCELLED = "CANCELADA";
-export const isCancelled = (status) => /cancel/i.test(String(status || ""));
+// "CANCELADA", "CANCELADA (barbería)", "CANCELADA (duplicada)" y "RECHAZADA" (filas antiguas de Make) no ocupan hueco
+export const isCancelled = (status) => /cancel|rechaz/i.test(String(status || ""));
 
 // Nombres de columna aceptados para cada dato (se comparan sin mayúsculas, tildes ni "(B)" del final)
 const BOOKING_COLUMNS = {
@@ -27,7 +28,29 @@ const BOOKING_COLUMNS = {
     createdAt: ["fecha creacion", "createdat", "creado", "creada"]
 };
 
-const CONFIG_KEYS = ["temporada", "morningSlots", "afternoonSlots", "saturdaySlots", "saturdayAfternoonClosed", "closedWeekdays", "servicesJson", "updatedAt"];
+// Columnas de la pestaña de configuración. Acepta los nombres que ya usaba la hoja con Make
+// ("Horario_Manana", "Dias_Cerrados"...) y los nombres en inglés.
+const CONFIG_COLUMNS = {
+    temporada: ["temporada", "season"],
+    morningSlots: ["morningslots", "horario manana", "horarios manana", "manana"],
+    afternoonSlots: ["afternoonslots", "horario tarde", "horarios tarde", "tarde"],
+    saturdaySlots: ["saturdayslots", "horario sabados", "horario sabado", "horarios sabados", "sabados", "sabado"],
+    saturdayAfternoonClosed: ["saturdayafternoonclosed", "sabados tarde cerrado", "sabado tarde cerrado", "sabados tarde cerrada"],
+    closedWeekdays: ["closedweekdays", "dias cerrados", "dia cerrado", "cerrado"],
+    servicesJson: ["servicesjson", "precios servicios", "servicios", "precios"],
+    updatedAt: ["updatedat", "actualizado", "ultima actualizacion", "fecha actualizacion"]
+};
+const OPTIONAL_CONFIG = ["updatedAt"];
+
+export function configKeyFor(header) {
+    const n = normalizeHeader(header);
+    return Object.keys(CONFIG_COLUMNS).find(k => CONFIG_COLUMNS[k].includes(n)) || null;
+}
+
+function missingConfigColumns(headerRow) {
+    const found = new Set(headerRow.map(configKeyFor).filter(Boolean));
+    return Object.keys(CONFIG_COLUMNS).filter(k => !found.has(k) && !OPTIONAL_CONFIG.includes(k));
+}
 
 export function normalizeHeader(h) {
     return String(h || "")
@@ -64,8 +87,8 @@ export function normalizeTime(val) {
 // ---------------------------------------------------------------- Google Sheets
 
 function createSheetsStore(env) {
-    const bookingsTab = env.SHEET_BOOKINGS_TAB || "Reservas";
-    const configTab = env.SHEET_CONFIG_TAB || "Config";
+    const bookingsTab = env.SHEET_BOOKINGS_TAB || "Hoja 1";
+    const configTab = env.SHEET_CONFIG_TAB || "Configuracion";
 
     // La última lectura de "Reservas" se reutiliza dentro de la misma petición para no leer la hoja varias veces.
     // listBookings() siempre lee de nuevo; añadir/actualizar usan esa lectura y la invalidan al escribir.
@@ -123,10 +146,15 @@ function createSheetsStore(env) {
 
         async getConfig() {
             const rows = await google.readTab(env, configTab);
-            if (rows.length < 2) return { ...DEFAULT_CONFIG };
+            if (rows.length < 2) {
+                console.warn(`La pestaña "${configTab}" no tiene valores: se usa el horario por defecto.`);
+                return { ...DEFAULT_CONFIG };
+            }
+            const missing = missingConfigColumns(rows[0]);
+            if (missing.length) console.warn(`Faltan columnas en "${configTab}" (se usa el valor por defecto): ${missing.join(", ")}`);
             const cfg = { ...DEFAULT_CONFIG };
             rows[0].forEach((h, i) => {
-                const key = CONFIG_KEYS.find(k => normalizeHeader(k) === normalizeHeader(h));
+                const key = configKeyFor(h);
                 if (key && rows[1][i] !== undefined && rows[1][i] !== "") cfg[key] = rows[1][i];
             });
             return cfg;
@@ -136,8 +164,11 @@ function createSheetsStore(env) {
             const rows = await google.readTab(env, configTab);
             if (rows.length === 0) throw new Error(`La pestaña "${configTab}" no tiene encabezados.`);
             const header = rows[0];
+            // Mejor no guardar que guardar a medias: si falta una columna, el panel avisa de que NO se ha guardado
+            const missing = missingConfigColumns(header);
+            if (missing.length) throw new Error(`Faltan columnas en la pestaña "${configTab}": ${missing.join(", ")}. Encabezados: ${header.join(" | ")}`);
             const row = header.map((h, i) => {
-                const key = CONFIG_KEYS.find(k => normalizeHeader(k) === normalizeHeader(h));
+                const key = configKeyFor(h);
                 return key && cfg[key] !== undefined ? String(cfg[key]) : (rows[1]?.[i] ?? "");
             });
             await google.updateRow(env, configTab, 2, row);

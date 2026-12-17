@@ -57,10 +57,10 @@ Es un "robot" de Google con su propio correo, al que das permiso sobre la hoja y
 
 ### 3. Revisar la hoja
 
-La hoja necesita dos pestañas (los nombres se pueden cambiar con `SHEET_BOOKINGS_TAB` / `SHEET_CONFIG_TAB`):
+La hoja necesita dos pestañas. ⚠️ **No las renombres**: el escenario de Make usa los mismos nombres y dejaría de funcionar. Si se llaman distinto, cambia `SHEET_BOOKINGS_TAB` / `SHEET_CONFIG_TAB`, no la hoja.
 
-- **Reservas**: una fila por cita. El servidor reconoce las columnas por su encabezado (da igual el orden, las tildes o un "(B)" al final). Obligatorias: `ID Reserva`, `Fecha`, `Hora Inicio`, `Estado`. Recomendadas: `Hora Fin`, `Nombre`, `Teléfono`, `Email`, `Servicio`, `Precio`, `Duración`, `Notas`, `ID Evento`, `Fecha Creación`.
-- **Config**: fila 1 encabezados y fila 2 valores: `temporada`, `morningSlots`, `afternoonSlots`, `saturdaySlots`, `saturdayAfternoonClosed`, `closedWeekdays`, `servicesJson`, `updatedAt`.
+- **Hoja 1** (reservas): una fila por cita. El servidor reconoce las columnas por su encabezado (da igual el orden, las tildes o un "(B)" al final). Obligatorias: `ID Reserva`, `Fecha`, `Hora Inicio`, `Estado`. Recomendadas: `Hora Fin`, `Cliente` o `Nombre`, `Teléfono`, `Email`, `Servicio`, `Precio`, `Duración`, `Notas`, `ID Evento`, `Fecha Creación`.
+- **Configuracion**: fila 1 encabezados y fila 2 valores: `Temporada`, `Horario_Manana`, `Horario_Tarde`, `Horario_Sabados`, `Sabados_Tarde_Cerrado`, `Dias_Cerrados`, `Precios_Servicios` (también valen `morningSlots`, `afternoonSlots`...). Si falta alguna, guardar desde el panel da error en vez de guardar a medias.
 
 💡 Pon la columna `closedWeekdays` como **Formato → Número → Texto sin formato**, para que Sheets no convierta `0,2` en un número decimal.
 
@@ -80,7 +80,7 @@ La hoja necesita dos pestañas (los nombres se pueden cambiar con `SHEET_BOOKING
 | `GOOGLE_CLIENT_EMAIL` | `client_email` del archivo JSON |
 | `GOOGLE_PRIVATE_KEY` | `private_key` del JSON, completo (con `-----BEGIN PRIVATE KEY-----`...) |
 | `GOOGLE_SHEET_ID` | El trozo largo de la URL de la hoja: `docs.google.com/spreadsheets/d/`**ESTO**`/edit` |
-| `SHEET_BOOKINGS_TAB` / `SHEET_CONFIG_TAB` | Nombre exacto de las pestañas |
+| `SHEET_BOOKINGS_TAB` / `SHEET_CONFIG_TAB` | `Hoja 1` / `Configuracion` (nombre exacto de las pestañas) |
 | `GOOGLE_CALENDAR_ID` | El Gmail de Diego (o el ID del calendario en sus ajustes) |
 | `GMAIL_USER` | Gmail de Diego |
 | `GMAIL_APP_PASSWORD` | Las 16 letras del paso 4 |

@@ -1,0 +1,22 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "barberia-local",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/local-server.mjs"],
+      "port": 8888,
+      "env": {
+        "LOCAL_DEV": "1",
+        "GOOGLE_CLIENT_EMAIL": "",
+        "GOOGLE_PRIVATE_KEY": "",
+        "GOOGLE_SHEET_ID": "",
+        "GMAIL_APP_PASSWORD": "",
+        "LOCAL_DB_FILE": "data-local/preview-db.json",
+        "ADMIN_EMAIL": "diego@test.test",
+        "ADMIN_PASSWORD": "prueba-local-123",
+        "ADMIN_TOKEN_SECRET": "secreto-solo-local"
+      }
+    }
+  ]
+}

@@ -874,7 +874,7 @@
             btn.disabled = true;
             msg.innerHTML = `<span style="color: var(--gold);"><i class="fa-solid fa-spinner fa-spin"></i> Cancelando...</span>`;
             try {
-                const r = await api("ADMIN_CANCEL", { token: getToken(), bookingId: b.bookingId, reason });
+                const r = await api("ADMIN_CANCEL", { token: getToken(), bookingId: b.bookingId, row: b.row, reason });
                 const text = r.alreadyCancelled ? "Esta cita ya estaba cancelada."
                     : r.emailed ? "Cita cancelada. El cliente ha recibido el email."
                     : r.hasEmail ? "Cita cancelada, pero el email no se pudo enviar: avisa al cliente por teléfono."

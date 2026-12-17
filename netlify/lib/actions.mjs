@@ -31,7 +31,11 @@ export function parseServices(config) {
 async function busyRangesFor(store, date) {
     const [events, bookings] = await Promise.all([store.listDayEvents(date), store.listBookings()]);
     const ranges = events.map(ev => eventToRange(ev, date)).filter(Boolean);
+    const eventIds = new Set(events.map(ev => ev.id).filter(Boolean));
     for (const b of bookings) {
+        // El Calendar manda: si la cita tenía evento y Diego lo ha borrado o movido, el hueco queda libre.
+        // Las citas sin evento (aún creándose, o si falló Calendar) siguen ocupando su hueco.
+        if (b.eventId && !eventIds.has(b.eventId)) continue;
         if (b.date === date && !isCancelled(b.status)) {
             const r = bookingToRange(b);
             if (r) ranges.push(r);
@@ -49,11 +53,29 @@ async function newBookingId(bookings) {
     throw new Error("No se pudo generar un código único");
 }
 
-function findBooking(bookings, bookingId) {
+// En la hoja hay códigos repetidos: reenvíos de la misma cita y, con los códigos antiguos de 4 cifras,
+// citas distintas de clientes distintos con el mismo código. Si se da el teléfono, se elige la cita de ese
+// cliente; si no, la última fila (la más reciente).
+function findBooking(bookings, bookingId, phone = null) {
     let q = clean(bookingId, 40).toUpperCase();
     if (/^\d{4,}$/.test(q)) q = "DIEGO-" + q;
-    // Si hay filas repetidas con el mismo código, la última es la más reciente
-    return [...bookings].reverse().find(b => b.bookingId.toUpperCase() === q) || null;
+    const matches = [...bookings].reverse().filter(b => b.bookingId.toUpperCase() === q);
+    if (phone !== null) return matches.find(b => samePhone(b.clientPhone, phone)) || null;
+    return matches[0] || null;
+}
+
+// Marca como canceladas las filas y borra sus eventos (cada fila repetida puede tener el suyo)
+async function cancelRows(store, rows, status) {
+    for (const r of rows) await store.updateBooking(r.row, { status });
+    for (const id of new Set(rows.map(r => r.eventId).filter(Boolean))) {
+        try { await store.deleteEvent(id); } catch (err) { console.error("No se pudo borrar el evento:", err.message); }
+    }
+}
+
+// Filas repetidas de la MISMA cita (mismo código, día y hora): se cancelan todas juntas
+function sameAppointmentRows(bookings, b) {
+    return bookings.filter(x => x.bookingId.toUpperCase() === b.bookingId.toUpperCase() &&
+        x.date === b.date && x.time === b.time && !isCancelled(x.status));
 }
 
 function publicBooking(b) {
@@ -66,7 +88,7 @@ function publicBooking(b) {
 // Datos de una cita para el panel de Diego (él sí ve teléfono, email y notas)
 function adminBooking(b) {
     return {
-        bookingId: b.bookingId, date: b.date, time: b.time, endTime: b.endTime,
+        row: b.row, bookingId: b.bookingId, date: b.date, time: b.time, endTime: b.endTime,
         serviceName: b.serviceName, price: b.price, clientName: b.clientName,
         clientPhone: b.clientPhone, clientEmail: b.clientEmail, clientNotes: b.clientNotes
     };
@@ -198,21 +220,21 @@ export async function handleAction(action, p, { store, env, now = new Date(), si
         }
 
         case "LOOKUP": {
-            const b = findBooking(await store.listBookings(), p.bookingId);
             // Hace falta código + teléfono: así nadie puede ver ni cancelar citas ajenas probando códigos
-            if (!b || !samePhone(b.clientPhone, p.phone)) return { found: false };
+            const b = findBooking(await store.listBookings(), p.bookingId, String(p.phone ?? ""));
+            if (!b) return { found: false };
             return { found: true, booking: publicBooking(b) };
         }
 
         case "CANCEL": {
-            const b = findBooking(await store.listBookings(), p.bookingId);
-            if (!b || !samePhone(b.clientPhone, p.phone)) throw new UserError("No se encontró ninguna cita con ese código y teléfono.", 404);
+            const all = await store.listBookings();
+            const b = findBooking(all, p.bookingId, String(p.phone ?? ""));
+            if (!b) throw new UserError("No se encontró ninguna cita con ese código y teléfono.", 404);
             if (isCancelled(b.status)) return { success: true, alreadyCancelled: true };
             if (minutesUntil(b.date, b.time || "00:00", now) < CANCEL_MIN_HOURS * 60) {
                 throw new UserError(`Las citas solo se pueden cancelar con ${CANCEL_MIN_HOURS} horas de antelación. Si es urgente, llama a la barbería.`);
             }
-            await store.updateBooking(b.row, { status: STATUS_CANCELLED });
-            try { await store.deleteEvent(b.eventId); } catch (err) { console.error("No se pudo borrar el evento:", err.message); }
+            await cancelRows(store, sameAppointmentRows(all, b), STATUS_CANCELLED);
             const notify = env.NOTIFY_EMAIL || env.GMAIL_USER;
             await Promise.all([
                 b.clientEmail ? sendMail(env, { to: b.clientEmail, ...templates.clientCancelled(b) }) : null,
@@ -239,11 +261,14 @@ export async function handleAction(action, p, { store, env, now = new Date(), si
         case "ADMIN_BOOKINGS": {
             requireAdmin(env, p);
             const today = nowInMadrid(now).date;
-            // Si hay filas repetidas con el mismo código, vale la última (igual que al buscar)
-            const byId = new Map();
-            for (const b of await store.listBookings()) byId.set(b.bookingId.toUpperCase(), b);
-            const bookings = [...byId.values()]
-                .filter(b => isValidDate(b.date) && b.date >= today && !isCancelled(b.status))
+            // Filas repetidas de la misma cita (mismo código, día y hora) se muestran una sola vez.
+            // Citas distintas que comparten un código antiguo de 4 cifras se muestran todas.
+            const unique = new Map();
+            for (const b of await store.listBookings()) {
+                if (!isCancelled(b.status)) unique.set(`${b.bookingId.toUpperCase()}|${b.date}|${b.time}`, b);
+            }
+            const bookings = [...unique.values()]
+                .filter(b => isValidDate(b.date) && b.date >= today)
                 .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
                 .map(adminBooking);
             return { bookings };
@@ -251,14 +276,17 @@ export async function handleAction(action, p, { store, env, now = new Date(), si
 
         case "ADMIN_CANCEL": {
             requireAdmin(env, p);
-            const b = findBooking(await store.listBookings(), p.bookingId);
+            const all = await store.listBookings();
+            // Se identifica por fila + código (hay códigos antiguos repetidos en citas distintas).
+            // Si la hoja ha cambiado y la fila ya no coincide, se busca por el código.
+            const q = clean(p.bookingId, 40).toUpperCase();
+            const b = all.find(x => x.row === Number(p.row) && x.bookingId.toUpperCase() === q) || findBooking(all, p.bookingId);
             if (!b) throw new UserError("No se encontró esa cita. Recarga la lista.", 404);
             if (isCancelled(b.status)) return { success: true, alreadyCancelled: true, emailed: false };
             // Diego puede cancelar aunque falten menos de 2 horas, pero no una cita que ya ha pasado
             if (minutesUntil(b.date, b.time || "00:00", now) < 0) throw new UserError("Esa cita ya ha pasado, no se puede cancelar.");
 
-            await store.updateBooking(b.row, { status: STATUS_CANCELLED_BY_SHOP });
-            try { await store.deleteEvent(b.eventId); } catch (err) { console.error("No se pudo borrar el evento:", err.message); }
+            await cancelRows(store, sameAppointmentRows(all, b), STATUS_CANCELLED_BY_SHOP);
             const emailed = b.clientEmail
                 ? await sendMail(env, { to: b.clientEmail, ...templates.clientCancelledByShop(b, { siteUrl, reason: clean(p.reason, 300) }) })
                 : false;
