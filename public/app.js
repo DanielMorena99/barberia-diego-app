@@ -16,7 +16,6 @@ let bookingState = {
     endTime: "",
     durationText: "30 min",
     bookingId: "",
-    clientPhone: ""
 };
 
 let renderedServices = [];
@@ -235,13 +234,12 @@ async function submitMinBooking(e) {
     bookingSubmitting = true;
     setSubmitBusy(true, "Reservando...");
     try {
-        const clientPhone = document.getElementById("min-phone").value.trim();
         const result = await api("CREATE", {
             serviceId: bookingState.serviceId,
             date: bookingState.date,
             time: bookingState.time,
             clientName: document.getElementById("min-name").value.trim(),
-            clientPhone,
+            clientPhone: document.getElementById("min-phone").value.trim(),
             clientEmail: document.getElementById("min-email").value.trim(),
             clientNotes: document.getElementById("min-notes").value.trim()
         }, 30000);
@@ -257,7 +255,6 @@ async function submitMinBooking(e) {
 
         const b = result.booking;
         bookingState.bookingId = b.bookingId;
-        bookingState.clientPhone = clientPhone;
         document.getElementById("final-id").innerText = `#${b.bookingId}`;
         document.getElementById("final-name").innerText = document.getElementById("min-name").value.trim();
         document.getElementById("final-datetime").innerText = `${prettyDate(b.date)} de ${b.time}h a ${b.endTime}h (${bookingState.durationText})`;
@@ -272,7 +269,7 @@ async function submitMinBooking(e) {
 }
 
 // ==========================================================================
-// Consultar / cancelar (código + teléfono)
+// Consultar / cancelar (solo con el código)
 // ==========================================================================
 
 function toggleLookupSection() {
@@ -284,32 +281,31 @@ function toggleLookupSection() {
 
 async function searchClientBooking() {
     const code = document.getElementById("lookup-input").value.trim();
-    const phone = document.getElementById("lookup-phone").value.trim();
     const resDiv = document.getElementById("lookup-results");
-    if (!code || !phone) {
-        resDiv.innerHTML = `<p style="color: #ef4444; font-size: 11px; margin-top: 8px;">Introduce tu código de cita y el teléfono con el que reservaste.</p>`;
+    if (!code) {
+        resDiv.innerHTML = `<p style="color: #ef4444; font-size: 11px; margin-top: 8px;">Introduce el código de tu cita.</p>`;
         return;
     }
 
     resDiv.innerHTML = `<p style="color: #c9a857; font-size: 11px; margin-top: 8px;"><i class="fa-solid fa-spinner fa-spin"></i> Buscando tu cita...</p>`;
     try {
-        const r = await api("LOOKUP", { bookingId: code, phone });
+        const r = await api("LOOKUP", { bookingId: code });
         if (!r.found) {
             resDiv.innerHTML = `
                 <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; padding: 10px; margin-top: 10px; font-size: 11px; color: #ef4444; text-align: center;">
-                    No se encontró ninguna cita con ese código y teléfono. Revisa que estén bien escritos.
+                    No se encontró ninguna cita con ese código. Revisa que esté bien escrito.
                 </div>
             `;
             return;
         }
-        renderLookupResult(r.booking, phone, resDiv);
+        renderLookupResult(r.booking, resDiv);
     } catch (err) {
         resDiv.innerHTML = `<p style="color: #ef4444; font-size: 11px; margin-top: 8px;">No se pudo buscar la cita. Inténtalo de nuevo.</p>`;
     }
 }
 
-function renderLookupResult(b, phone, resDiv) {
-    lastLookup = { bookingId: b.bookingId, phone, date: b.date, time: b.time };
+function renderLookupResult(b, resDiv) {
+    lastLookup = { bookingId: b.bookingId, date: b.date, time: b.time };
     const cancelled = b.status === "CANCELADA";
     resDiv.innerHTML = `
         <div style="background: #1a1a22; border: 1px solid #22222c; border-radius: 8px; padding: 12px; margin-top: 10px; font-size: 11px; line-height: 1.5;">
@@ -344,13 +340,13 @@ function cancelLookedUpBooking() {
 
 function cancelBookingByClient() {
     if (!bookingState.bookingId) return;
-    cancelBooking({ bookingId: bookingState.bookingId, phone: bookingState.clientPhone, date: bookingState.date, time: bookingState.time });
+    cancelBooking({ bookingId: bookingState.bookingId, date: bookingState.date, time: bookingState.time });
 }
 
-async function cancelBooking({ bookingId, phone, date, time }) {
+async function cancelBooking({ bookingId, date, time }) {
     if (!confirm(`¿Seguro que quieres cancelar tu cita (#${bookingId}) del ${prettyDate(date)} a las ${time}h?`)) return;
     try {
-        await api("CANCEL", { bookingId, phone });
+        await api("CANCEL", { bookingId });
         alert("Tu cita ha sido cancelada con éxito. El horario ha quedado libre.");
         location.reload();
     } catch (err) {

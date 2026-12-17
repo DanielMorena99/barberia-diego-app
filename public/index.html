@@ -85,16 +85,12 @@
                 <div id="lookup-section"
                     style="display: none; background: #15151e; border: 1px solid #22222c; border-radius: 10px; padding: 14px; margin-top: 10px; text-align: left;">
                     <label for="lookup-input"
-                        style="font-size: 11px; color: #838392; display: block; margin-bottom: 6px; font-weight: 600;">Código de cita y teléfono con el que reservaste:</label>
-                    <div style="display: flex; flex-direction: column; gap: 6px;">
-                        <input type="text" id="lookup-input" placeholder="Código (ej: 482193 o DIEGO-482193)" class="min-input"
-                            style="padding: 10px;" autocomplete="off">
-                        <div style="display: flex; gap: 6px;">
-                            <input type="tel" id="lookup-phone" placeholder="Teléfono" class="min-input"
-                                style="flex: 1; padding: 10px;" autocomplete="tel" onkeyup="if(event.key==='Enter') searchClientBooking()">
-                            <button type="button" onclick="searchClientBooking()" class="btn-gold"
-                                style="width: auto; padding: 10px 14px; font-size: 11px;">Buscar</button>
-                        </div>
+                        style="font-size: 11px; color: #838392; display: block; margin-bottom: 6px; font-weight: 600;">Código de tu cita:</label>
+                    <div style="display: flex; gap: 6px;">
+                        <input type="text" id="lookup-input" placeholder="Ej: DIEGO-482193" class="min-input"
+                            style="flex: 1; min-width: 0; padding: 10px;" autocomplete="off" onkeyup="if(event.key==='Enter') searchClientBooking()">
+                        <button type="button" onclick="searchClientBooking()" class="btn-gold"
+                            style="width: auto; margin-top: 0; padding: 10px 14px; font-size: 11px;">Buscar</button>
                     </div>
                     <div id="lookup-results"></div>
                 </div>
@@ -390,7 +386,7 @@
         </div>
     </div>
 
-    <script src="app.js?v=5.0"></script>
+    <script src="app.js?v=5.1"></script>
 </body>
 
 </html>

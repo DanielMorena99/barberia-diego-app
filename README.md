@@ -14,7 +14,7 @@ Web de reservas + panel de Diego, alojada **gratis** en Netlify. Sustituye al es
 - **El servidor comprueba cada reserva** (horario actual, día cerrado, festivos de Calendar, hueco libre). Ya no se puede reservar a las 21:00 aunque alguien tenga una versión vieja de la web o mande la petición a mano.
 - **Citas dobles:** se comprueba el hueco antes y después de escribir en la hoja; si dos clientes reservan a la vez, gana el primero.
 - **Precio y duración** salen del servidor, no de lo que mande el navegador.
-- **Consultar/cancelar** exige código **y** teléfono. Cancelar respeta las 2 horas de antelación.
+- **Consultar/cancelar** solo pide el código de la cita. Cancelar respeta las 2 horas de antelación.
 - **Panel de admin:** la contraseña ya no está en el código; la comprueba el servidor y guardar el horario exige haber iniciado sesión.
 - **Diego cancela desde el panel:** "Próximas citas" lista las citas pendientes. Al cancelar una, la hoja queda en `CANCELADA (barbería)`, se borra del Calendar y el cliente recibe un email con un botón para reservar otra cita en la web (con un motivo opcional). Diego puede cancelar aunque falten menos de 2 horas.
 
@@ -94,7 +94,7 @@ La hoja necesita dos pestañas. ⚠️ **No las renombres**: el escenario de Mak
 
 1. Abre la web, elige servicio y día: el último turno debe ser el del panel.
 2. Haz una reserva de prueba → debe aparecer en la hoja, en el Calendar y llegar el email.
-3. Cancélala desde "¿Ya tienes una cita?" con el código y el teléfono.
+3. Cancélala desde "¿Ya tienes una cita?" con el código.
 4. Cuando todo funcione, **apaga el escenario de Make** y cancela la suscripción.
 
 ---

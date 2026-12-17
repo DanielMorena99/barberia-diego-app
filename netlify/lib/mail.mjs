@@ -53,7 +53,7 @@ export const templates = {
         subject: `✂️ Cita confirmada #${b.bookingId} - ${prettyDate(b.date)} a las ${b.time}h`,
         html: shell("CITA CONFIRMADA", "#c9a857", `
   <p>Hola <b>${esc(b.clientName)}</b>, tu cita ha quedado reservada:</p>${details(b)}
-  <p style="font-size:12px; color:#9ca3af;">Para consultar o cancelar entra en la web con tu código y tu teléfono. Las cancelaciones deben hacerse con al menos 2 horas de antelación.</p>`)
+  <p style="font-size:12px; color:#9ca3af;">Para consultar o cancelar entra en la web con tu código. Las cancelaciones deben hacerse con al menos 2 horas de antelación.</p>`)
     }),
     clientCancelled: (b) => ({
         subject: `Cita cancelada #${b.bookingId}`,

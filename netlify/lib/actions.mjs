@@ -44,6 +44,9 @@ async function busyRangesFor(store, date) {
     return { ranges, bookings };
 }
 
+// El cliente solo necesita su código. Si además llega un teléfono (webs abiertas de antes), tiene que coincidir.
+const givenPhone = (p) => (p.phone ? String(p.phone) : null);
+
 async function newBookingId(bookings) {
     const used = new Set(bookings.map(b => b.bookingId.toUpperCase()));
     for (let i = 0; i < 20; i++) {
@@ -57,7 +60,9 @@ async function newBookingId(bookings) {
 // citas distintas de clientes distintos con el mismo código. Si se da el teléfono, se elige la cita de ese
 // cliente; si no, la última fila (la más reciente).
 function findBooking(bookings, bookingId, phone = null) {
-    let q = clean(bookingId, 40).toUpperCase();
+    // Los emails muestran el código como "#DIEGO-482193": la almohadilla se puede copiar sin problema
+    let q = clean(bookingId, 40).toUpperCase().replace(/^#\s*/, "");
+    if (!q) return null; // Un código vacío no puede encontrar filas sin código
     if (/^\d{4,}$/.test(q)) q = "DIEGO-" + q;
     const matches = [...bookings].reverse().filter(b => b.bookingId.toUpperCase() === q);
     if (phone !== null) return matches.find(b => samePhone(b.clientPhone, phone)) || null;
@@ -220,16 +225,16 @@ export async function handleAction(action, p, { store, env, now = new Date(), si
         }
 
         case "LOOKUP": {
-            // Hace falta código + teléfono: así nadie puede ver ni cancelar citas ajenas probando códigos
-            const b = findBooking(await store.listBookings(), p.bookingId, String(p.phone ?? ""));
+            // Basta el código. La respuesta no incluye nombre, teléfono ni email del cliente (publicBooking).
+            const b = findBooking(await store.listBookings(), p.bookingId, givenPhone(p));
             if (!b) return { found: false };
             return { found: true, booking: publicBooking(b) };
         }
 
         case "CANCEL": {
             const all = await store.listBookings();
-            const b = findBooking(all, p.bookingId, String(p.phone ?? ""));
-            if (!b) throw new UserError("No se encontró ninguna cita con ese código y teléfono.", 404);
+            const b = findBooking(all, p.bookingId, givenPhone(p));
+            if (!b) throw new UserError("No se encontró ninguna cita con ese código.", 404);
             if (isCancelled(b.status)) return { success: true, alreadyCancelled: true };
             if (minutesUntil(b.date, b.time || "00:00", now) < CANCEL_MIN_HOURS * 60) {
                 throw new UserError(`Las citas solo se pueden cancelar con ${CANCEL_MIN_HOURS} horas de antelación. Si es urgente, llama a la barbería.`);

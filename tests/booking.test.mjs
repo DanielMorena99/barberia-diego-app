@@ -105,7 +105,24 @@ test("si Diego amplía el horario hasta las 21:00, las 21:00 sí se pueden reser
     assert.equal((await handleAction("CREATE", { ...client, date: FRIDAY, time: "21:00" }, ctx(store))).success, true);
 });
 
-test("buscar y cancelar exige código + teléfono, y respeta las 2 horas", async () => {
+test("buscar y cancelar solo con el código, sin datos personales en la respuesta", async () => {
+    const store = freshStore();
+    const { booking } = await handleAction("CREATE", { ...client, date: FRIDAY, time: "18:00" }, ctx(store));
+    const num = booking.bookingId.replace("DIEGO-", "");
+    for (const code of [booking.bookingId, "#" + booking.bookingId, num, booking.bookingId.toLowerCase()]) {
+        const r = await handleAction("LOOKUP", { bookingId: code }, ctx(store));
+        assert.equal(r.found, true, code);
+        assert.deepEqual(Object.keys(r.booking).filter(k => /client|phone|email/i.test(k)), []);
+    }
+    for (const code of ["", "   ", "#", undefined, num.slice(0, 5), num + "1"]) {
+        assert.equal((await handleAction("LOOKUP", { bookingId: code }, ctx(store))).found, false, String(code));
+        await assert.rejects(handleAction("CANCEL", { bookingId: code }, ctx(store)));
+    }
+    assert.equal((await handleAction("CANCEL", { bookingId: booking.bookingId }, ctx(store))).success, true);
+    assert.equal((await handleAction("LOOKUP", { bookingId: booking.bookingId }, ctx(store))).booking.status, "CANCELADA");
+});
+
+test("si llega un teléfono tiene que coincidir, y cancelar respeta las 2 horas", async () => {
     const store = freshStore();
     const { booking } = await handleAction("CREATE", { ...client, date: FRIDAY, time: "18:00" }, ctx(store));
     assert.equal((await handleAction("LOOKUP", { bookingId: booking.bookingId, phone: "699999999" }, ctx(store))).found, false);
